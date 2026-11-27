@@ -325,11 +325,7 @@ class LoanService(
         val taxes = calcTaxes(taxesConfig, amount) { it.applyTo.contains("Préstamos") }
         val totalCharge = taxes.totalCharge
 
-        val tb = aggregates.getTotalBalance()
-        if (tb.balance < totalCharge) {
-            return ServiceResult.Alert("Balance Negativo", "No se permite un balance total negativo. Disponible global: ${formatCurrency(tb.balance)}")
-        }
-
+        // La cuenta es obligatoria: manda su saldo, no el balance global (que descuenta compras con tarjeta).
         val accountBalance = accountBalances[acc.id] ?: 0.0
         if (accountBalance < totalCharge) {
             return ServiceResult.Alert(
