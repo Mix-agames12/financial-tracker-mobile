@@ -24,6 +24,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -97,6 +98,18 @@ fun AppNavigation(container: AppContainer) {
 private fun MainTabs(container: AppContainer, onOpenSettings: () -> Unit) {
     val colors = AppTheme.colors
     val tabNav = rememberNavController()
+    val quickAction = QuickAction.pending
+    LaunchedEffect(quickAction) {
+        val tab = when (quickAction) {
+            QuickAction.EXPENSE -> MainTab.Expenses
+            QuickAction.INCOME -> MainTab.Income
+            else -> return@LaunchedEffect
+        }
+        tabNav.navigate(tab.route) {
+            popUpTo(tabNav.graph.findStartDestination().id) { saveState = true }
+            launchSingleTop = true
+        }
+    }
     Scaffold(
         containerColor = colors.background,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),

@@ -53,6 +53,7 @@ import com.mixagames666.trackerrntemp.ui.components.AppButton
 import com.mixagames666.trackerrntemp.ui.components.AppCard
 import com.mixagames666.trackerrntemp.ui.components.AppTextField
 import com.mixagames666.trackerrntemp.ui.components.BottomSheet
+import com.mixagames666.trackerrntemp.ui.navigation.QuickAction
 import com.mixagames666.trackerrntemp.ui.components.ButtonVariant
 import com.mixagames666.trackerrntemp.ui.components.Chip
 import com.mixagames666.trackerrntemp.ui.components.ChipFlow
@@ -222,6 +223,14 @@ fun ExpensesScreen(container: AppContainer) {
     var isFormOpen by remember { mutableStateOf(false) }
     var isDatePickerOpen by remember { mutableStateOf(false) }
     val form = remember { ExpenseFormState() }
+    val quickAction = QuickAction.pending
+    LaunchedEffect(quickAction) {
+        if (QuickAction.consume(QuickAction.EXPENSE)) {
+            form.openNew()
+            isDetailOpen = false
+            isFormOpen = true
+        }
+    }
     val formScroll = rememberScrollState()
 
     // useFocusEffect(…, [appliedFilters])

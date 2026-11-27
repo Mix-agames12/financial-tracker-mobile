@@ -60,6 +60,7 @@ import com.mixagames666.trackerrntemp.ui.components.AppProgressBar
 import com.mixagames666.trackerrntemp.ui.components.AppTextField
 import com.mixagames666.trackerrntemp.ui.components.AutoSizeText
 import com.mixagames666.trackerrntemp.ui.components.BottomSheet
+import com.mixagames666.trackerrntemp.ui.navigation.QuickAction
 import com.mixagames666.trackerrntemp.ui.components.ButtonVariant
 import com.mixagames666.trackerrntemp.ui.components.Chip
 import com.mixagames666.trackerrntemp.ui.components.ChipFlow
@@ -202,6 +203,14 @@ fun IncomeScreen(container: AppContainer) {
                 incomeAccount = inc?.bankAccount.orEmpty()
                 incomeDate = inc?.date?.ifEmpty { null } ?: getToday()
             }
+        }
+    }
+
+    val quickAction = QuickAction.pending
+    LaunchedEffect(quickAction) {
+        if (QuickAction.consume(QuickAction.INCOME)) {
+            isDetailOpen = false
+            openForm(IncomeSheet.Income)
         }
     }
 
