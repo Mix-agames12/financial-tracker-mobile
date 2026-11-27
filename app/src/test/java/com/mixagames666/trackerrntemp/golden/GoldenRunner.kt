@@ -476,7 +476,7 @@ class GoldenRunner(directory: File) {
         "dashboard" -> {
             val data = DashboardLoader(repos, aggregates).load()
             buildJsonObject {
-                put("totalLoanDebt", data.totalLoanDebt)
+                put("totalLoanDebt", data.debt.total)
                 put(
                     "recentTx",
                     buildJsonArray {

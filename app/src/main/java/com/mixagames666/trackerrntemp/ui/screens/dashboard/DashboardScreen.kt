@@ -100,6 +100,7 @@ fun DashboardScreen(container: AppContainer, onOpenSettings: () -> Unit) {
     val vm = appViewModel(container) { DashboardViewModel(it) }
     val ui by vm.state.collectAsState()
     var isPaymentsOpen by remember { mutableStateOf(false) }
+    var isAccountsOpen by remember { mutableStateOf(false) }
 
     // useFocusEffect: se recarga cada vez que la pestaña entra en pantalla
     LaunchedEffect(Unit) { vm.load() }
@@ -250,6 +251,31 @@ fun DashboardScreen(container: AppContainer, onOpenSettings: () -> Unit) {
             }
         }
 
+        BottomSheet(visible = isAccountsOpen, onClose = { isAccountsOpen = false }, title = "Mis cuentas") {
+            val accounts = data?.accounts.orEmpty()
+            if (accounts.isEmpty()) {
+                EmptyState(
+                    icon = "wallet-outline",
+                    title = "Aún no tienes cuentas",
+                    message = "Agrega una cuenta en Ingresos para ver aquí su saldo",
+                )
+            } else {
+                accounts.forEachIndexed { i, a ->
+                    TxRow(
+                        isLast = i == accounts.size - 1,
+                        iconName = "wallet-outline",
+                        iconColor = colors.primary,
+                        iconBackground = colors.primaryContainer,
+                        title = a.account.name,
+                        subtitle = a.account.bankName,
+                        subtitleColor = colors.onSurfaceVariant,
+                        amount = formatCurrency(a.balance),
+                        amountColor = if (a.balance < 0) colors.errorText else colors.onSurface,
+                    )
+                }
+            }
+        }
+
         if (ui.isLoading) {
             Column(
                 Modifier.fillMaxSize(),
@@ -268,7 +294,10 @@ fun DashboardScreen(container: AppContainer, onOpenSettings: () -> Unit) {
                         .padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 40.dp),
                 ) {
                     // Balance Card
-                    AppCard(gradient = true) {
+                    AppCard(
+                        modifier = Modifier.touchableOpacity(onClickLabel = "Ver saldo de mis cuentas") { isAccountsOpen = true },
+                        gradient = true,
+                    ) {
                         Text("Balance total", color = Color.White.copy(alpha = 0.85f), fontSize = 14.sp, letterSpacing = 0.2.sp)
                         AutoSizeText(
                             text = formatCurrency(data.balance.balance),
@@ -313,8 +342,9 @@ fun DashboardScreen(container: AppContainer, onOpenSettings: () -> Unit) {
                             icon = { Ionicon("card", 26, colors.warningText) },
                             tint = colors.warningText,
                             label = "Deuda activa",
-                            value = formatCurrency(data.totalLoanDebt),
+                            value = formatCurrency(data.debt.total),
                             valueColor = colors.warningText,
+                            caption = "Préstamos ${formatCurrency(data.debt.loans)} · Tarjetas ${formatCurrency(data.debt.cards)}",
                         )
                     }
 
@@ -514,6 +544,7 @@ private fun StatTile(
     label: String,
     value: String,
     valueColor: Color,
+    caption: String? = null,
 ) {
     val colors = AppTheme.colors
     AppCard(modifier, contentPadding = 0.dp, bottomMargin = 0.dp) {
@@ -543,6 +574,9 @@ private fun StatTile(
                     .fillMaxWidth()
                     .padding(top = 2.dp),
             )
+            if (caption != null) {
+                Text(caption, fontSize = 11.sp, color = colors.onSurfaceVariant, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 4.dp))
+            }
         }
     }
 }

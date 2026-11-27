@@ -25,7 +25,22 @@ data class MonthlySummary(
     val incomes: List<Income>,
 )
 
+/** El ingreso se guarda como «Nombre» (sueldo) o «Nombre - Banco»; `startsWith(nombre)` confundía «Ahorro» con «Ahorro 2». */
+private fun String.isAccountRef(name: String) = this == name || startsWith("$name - ")
+
 class Aggregates(private val repos: Repos) {
+
+    /** Al renombrar una cuenta, sus gastos, ingresos y sueldo siguen apuntando a ella (se emparejan por nombre). */
+    suspend fun renameAccountReferences(oldName: String, newName: String) {
+        if (oldName == newName || oldName.isEmpty()) return
+        repos.expenses.getAll().filter { it.accountName == oldName }.forEach { repos.expenses.update(it.copy(accountName = newName)) }
+        repos.income.getAll().filter { it.bankAccount.isAccountRef(oldName) }.forEach {
+            repos.income.update(it.copy(bankAccount = newName + it.bankAccount.removePrefix(oldName)))
+        }
+        repos.salary.getAll().firstOrNull { it.bankAccount?.isAccountRef(oldName) == true }?.let { sal ->
+            repos.salary.save { sal.copy(bankAccount = newName + sal.bankAccount!!.removePrefix(oldName)) }
+        }
+    }
 
     suspend fun getTotalBalance(): TotalBalance {
         val incomes = repos.income.getAll()
@@ -56,7 +71,7 @@ class Aggregates(private val repos: Repos) {
         val balances = LinkedHashMap<String, Double>()
         accounts.forEach { a ->
             var bal = (a.initialBalance ?: 0.0).orZero()
-            incomes.filter { it.bankAccount.isNotEmpty() && it.bankAccount.startsWith(a.name) }.forEach { bal += it.amount.orZero() }
+            incomes.filter { it.bankAccount.isAccountRef(a.name) }.forEach { bal += it.amount.orZero() }
             // Todo gasto en débito que apunte a esta cuenta se descuenta de ella
             expenses.filter { it.accountName == a.name }.forEach { bal -= it.amount.orZero() }
             balances[a.id] = bal
