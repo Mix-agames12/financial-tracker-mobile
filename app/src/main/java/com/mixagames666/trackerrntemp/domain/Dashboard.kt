@@ -1,16 +1,21 @@
 package com.mixagames666.trackerrntemp.domain
 
 import com.mixagames666.trackerrntemp.data.Aggregates
+import com.mixagames666.trackerrntemp.data.Account
 import com.mixagames666.trackerrntemp.data.Category
+import com.mixagames666.trackerrntemp.data.CreditCard
 import com.mixagames666.trackerrntemp.data.Expense
 import com.mixagames666.trackerrntemp.data.Income
+import com.mixagames666.trackerrntemp.data.Loan
 import com.mixagames666.trackerrntemp.data.MonthlySummary
 import com.mixagames666.trackerrntemp.data.Repos
 import com.mixagames666.trackerrntemp.data.TotalBalance
 import com.mixagames666.trackerrntemp.util.JsCompat
 import com.mixagames666.trackerrntemp.util.Time
 import com.mixagames666.trackerrntemp.util.daysInMonthOf
+import com.mixagames666.trackerrntemp.util.orZero
 import java.time.LocalDateTime
+import kotlin.math.max
 import kotlin.math.min
 
 // Lógica de carga de DashboardScreen (loadData) sin la UI.
@@ -28,11 +33,33 @@ data class RecentTransaction(
     val id: String get() = expense?.id ?: income?.id.orEmpty()
 }
 
+/** Deuda activa: préstamos propios y tarjetas (compras con tarjeta + saldo sin préstamo vinculado). */
+data class DebtSummary(val loans: Double, val cards: Double) {
+    val total: Double get() = loans + cards
+}
+
+/**
+ * Cada compra con tarjeta ya es un préstamo vinculado (cardId) y su pendiente está en `cardOutstanding`,
+ * así que sólo se suma del saldo de la tarjeta lo que NO está cubierto por esos préstamos (saldo inicial
+ * o compras anteriores al vínculo); el resto de la deuda de tarjeta sale de sus préstamos, sin repetirse.
+ */
+fun computeDebt(activeLoans: List<Loan>, cards: List<CreditCard>): DebtSummary {
+    fun remaining(l: Loan) = (l.installments - l.paidInstallments) * l.monthlyQuota
+    val (cardLoans, ownLoans) = activeLoans.partition { !it.cardId.isNullOrEmpty() }
+    val unlinked = cards.sumOf { c ->
+        max(0.0, c.currentBalance.orZero() - cardLoans.filter { it.cardId == c.id }.sumOf { loanCardOutstanding(it) })
+    }
+    return DebtSummary(loans = ownLoans.sumOf { remaining(it) }, cards = cardLoans.sumOf { remaining(it) } + unlinked)
+}
+
+data class AccountBalance(val account: Account, val balance: Double)
+
 data class DashboardData(
     val appName: String,
     val balance: TotalBalance,
     val monthly: MonthlySummary,
-    val totalLoanDebt: Double,
+    val debt: DebtSummary,
+    val accounts: List<AccountBalance>,
     val monthlyGoal: Double,
     val recentTx: List<RecentTransaction>,
     val categories: List<Category>,
@@ -52,7 +79,9 @@ class DashboardLoader(private val repos: Repos, private val aggregates: Aggregat
         val settings = repos.settings.get()
         val activeLoans = repos.loans.getActive()
 
-        val totalLoanDebt = activeLoans.fold(0.0) { acc, l -> acc + ((l.installments - l.paidInstallments) * l.monthlyQuota) }
+        val debt = computeDebt(activeLoans, repos.creditCards.getAll())
+        val balances = aggregates.getAccountBalances()
+        val accounts = repos.accounts.getAll().map { AccountBalance(it, balances[it.id] ?: 0.0) }
 
         val allExpenses = repos.expenses.getAll()
         val allIncomes = repos.income.getAll()
@@ -109,7 +138,8 @@ class DashboardLoader(private val repos: Repos, private val aggregates: Aggregat
             appName = settings.appName.ifEmpty { "Mi Dinero" },
             balance = balance,
             monthly = monthly,
-            totalLoanDebt = totalLoanDebt,
+            debt = debt,
+            accounts = accounts,
             monthlyGoal = settings.monthlyGoal,
             recentTx = allTx,
             categories = categories,

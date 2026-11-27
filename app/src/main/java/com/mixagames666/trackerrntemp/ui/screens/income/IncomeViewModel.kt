@@ -105,7 +105,12 @@ class IncomeViewModel(private val container: AppContainer) : ViewModel() {
             accountType = form.accountType,
             initialBalance = JsCompat.parseFloat(form.initialBalance.replace(',', '.')).orZero(),
         )
-        if (editing != null) repos.accounts.update(payload) else repos.accounts.add(payload)
+        if (editing != null) {
+            repos.accounts.update(payload)
+            container.aggregates.renameAccountReferences(editing.name, payload.name)
+        } else {
+            repos.accounts.add(payload)
+        }
         afterSave()
         return ServiceResult.Done()
     }

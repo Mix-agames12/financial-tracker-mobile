@@ -143,6 +143,7 @@ class ExpenseService(
         )
 
         try {
+            var accountChecked = false
             if (payload.paymentMethod == PaymentMethod.CREDIT && !payload.cardName.isNullOrEmpty()) {
                 val card = creditCards.firstOrNull { it.name == payload.cardName }
                 if (card != null && card.creditLimit > 0) {
@@ -161,6 +162,7 @@ class ExpenseService(
                 val accBals = aggregates.getAccountBalances()
                 val acc = accounts.firstOrNull { it.name == payload.accountName }
                 if (acc != null) {
+                    accountChecked = true
                     var balanceAfter = (accBals[acc.id] ?: 0.0).orZero()
                     if (editingId != null && selectedExpense != null) balanceAfter += selectedExpense.amount
                     if (balanceAfter < totalCharge) {
@@ -173,7 +175,8 @@ class ExpenseService(
             }
 
             val chargeToDeductGlobal = if (editingId != null) payload.amount else totalCharge
-            if (payload.paymentMethod != PaymentMethod.CREDIT) {
+            // Con cuenta elegida manda el saldo de esa cuenta; el balance global (que ya descuenta las compras con tarjeta) sólo aplica al efectivo suelto.
+            if (payload.paymentMethod != PaymentMethod.CREDIT && !accountChecked) {
                 val tb = aggregates.getTotalBalance()
                 var globalAfter = tb.balance
                 if (editingId != null && selectedExpense != null) globalAfter += selectedExpense.amount
