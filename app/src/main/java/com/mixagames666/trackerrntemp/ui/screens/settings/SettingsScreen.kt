@@ -40,6 +40,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -92,6 +93,14 @@ private val CATEGORY_PALETTE = listOf(
     "#8b5cf6", "#a855f7", "#d946ef", "#ec4899", "#f43f5e", "#64748b",
 )
 
+// Mismos glifos Ionicons que los iconos de las categorías por defecto.
+private val CATEGORY_ICONS = listOf(
+    "cart", "bag", "basket", "cafe", "pizza", "beer", "fitness", "medkit", "paw",
+    "airplane", "bus", "bicycle", "train", "bed", "build", "construct", "gift", "game-controller",
+    "musical-notes", "book", "bulb", "wifi", "phone-portrait", "flash", "water", "leaf", "umbrella",
+    "cut", "barbell", "people", "briefcase", "cash", "wallet", "pricetag", "flower", "camera",
+)
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun SettingsScreen(container: AppContainer) {
@@ -133,6 +142,20 @@ fun SettingsScreen(container: AppContainer) {
     var isCurrencySheetOpen by remember { mutableStateOf(false) }
     var isColorsSheetOpen by remember { mutableStateOf(false) }
     var editingCategory by remember { mutableStateOf<Category?>(null) }
+    // Categoría propia en edición (id vacío = nueva); las predeterminadas sólo cambian de color (editingCategory).
+    var draft by remember { mutableStateOf<Category?>(null) }
+    var draftName by remember { mutableStateOf("") }
+    var draftColor by remember { mutableStateOf(CATEGORY_PALETTE[0]) }
+    var draftIcon by remember { mutableStateOf(CATEGORY_ICONS[0]) }
+    var draftError by remember { mutableStateOf<String?>(null) }
+
+    fun openDraft(cat: Category?) {
+        draft = cat ?: Category()
+        draftName = cat?.name ?: ""
+        draftColor = cat?.color ?: CATEGORY_PALETTE[0]
+        draftIcon = cat?.icon ?: CATEGORY_ICONS[0]
+        draftError = null
+    }
 
     fun syncAfterChange() = container.dataSync.syncAfterDataChange()
 
@@ -268,7 +291,7 @@ fun SettingsScreen(container: AppContainer) {
         Section("CATEGORÍAS") {
             SettingsRow(
                 icon = "color-palette", iconBackground = colors.tertiaryContainer, iconColor = colors.tertiary,
-                title = "Colores de categorías", subtitle = null,
+                title = "Categorías", subtitle = null,
                 subtitleContent = {
                     Row(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                         expenseCategories.take(11).forEach { c ->
@@ -584,39 +607,104 @@ fun SettingsScreen(container: AppContainer) {
         onClose = {
             isColorsSheetOpen = false
             editingCategory = null
+            draft = null
         },
-        title = editingCategory?.let { "Color de ${it.name}" } ?: "Colores de categorías",
+        title = draft?.let { if (it.id.isEmpty()) "Nueva categoría" else "Editar ${it.name}" }
+            ?: editingCategory?.let { "Color de ${it.name}" } ?: "Categorías",
     ) {
         val editing = editingCategory
-        if (editing != null) {
-            Column {
+        val d = draft
+        if (d != null) {
+            FormColumn {
+                if (d.id.isEmpty()) {
+                    // El nombre es la clave con la que los gastos guardan su categoría: no se renombra una existente.
+                    AppTextField("Nombre", draftName, { draftName = it; draftError = null }, error = draftError, maxLength = 24, placeholder = "Ej. Mascotas")
+                }
+                Text("Color", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = colors.onSurface)
+                ColorPalette(draftColor) { draftColor = it }
+                Text("Icono", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = colors.onSurface)
                 FlowRow(
                     Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
-                    CATEGORY_PALETTE.forEach { color ->
-                        val selected = editing.color.lowercase() == color
+                    CATEGORY_ICONS.forEach { icon ->
+                        val selected = draftIcon == icon
                         Box(
                             Modifier
                                 .size(44.dp)
-                                .clip(CircleShape)
-                                .background(hexColor(color), CircleShape)
-                                .border(3.dp, if (selected) colors.onSurface else Color.Transparent, CircleShape)
-                                .touchableOpacity(role = null) {
-                                    scope.launch {
-                                        repos.categories.update(editing.copy(color = color, isCustomColor = true))
-                                        editingCategory = null
-                                        ToastManager.show("Color actualizado")
-                                        loadSettings()
-                                    }
-                                }
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(if (selected) hexColorWithAlpha(draftColor, 0x20) else colors.surfaceContainerHighest, RoundedCornerShape(12.dp))
+                                .border(2.dp, if (selected) hexColor(draftColor) else Color.Transparent, RoundedCornerShape(12.dp))
+                                .touchableOpacity(role = null) { draftIcon = icon }
                                 .semantics {
-                                    contentDescription = "Color $color"
+                                    contentDescription = icon
                                     this.selected = selected
                                 },
                             contentAlignment = Alignment.Center,
-                        ) { if (selected) Ionicon("checkmark", 20, Color.White) }
+                        ) { Ionicon(icon, 22, if (selected) hexColor(draftColor) else colors.onSurfaceVariant) }
+                    }
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    AppButton("Volver", onClick = { draft = null }, modifier = Modifier.weight(1f), variant = ButtonVariant.Outlined)
+                    AppButton(
+                        "Guardar", modifier = Modifier.weight(1f),
+                        onClick = {
+                            val name = draftName.trim()
+                            when {
+                                name.isEmpty() -> draftError = "Ingresa un nombre"
+                                d.id.isEmpty() && categories.any { it.name.equals(name, ignoreCase = true) } ->
+                                    draftError = "Ya existe una categoría con ese nombre"
+                                else -> scope.launch {
+                                    if (d.id.isEmpty()) {
+                                        repos.categories.add(Category(name = name, type = "expense", color = draftColor, icon = draftIcon))
+                                    } else {
+                                        repos.categories.update(d.copy(color = draftColor, icon = draftIcon))
+                                    }
+                                    draft = null
+                                    ToastManager.show("Categoría guardada")
+                                    loadSettings()
+                                    syncAfterChange()
+                                }
+                            }
+                        },
+                    )
+                }
+                if (d.id.isNotEmpty()) {
+                    AppButton(
+                        "Eliminar categoría", onClick = {
+                            scope.launch {
+                                val used = repos.expenses.getAll().count { it.category == d.name }
+                                Alerts.alert(
+                                    "¿Eliminar ${d.name}?",
+                                    if (used > 0) "$used gasto(s) usan esta categoría. Se conservan, pero ya no tendrán el color ni el icono de la categoría." else null,
+                                    listOf(
+                                        AlertButton("Cancelar", AlertButtonStyle.Cancel),
+                                        AlertButton("Eliminar", AlertButtonStyle.Destructive) {
+                                            scope.launch {
+                                                repos.categories.delete(d.id)
+                                                draft = null
+                                                ToastManager.show("Categoría eliminada")
+                                                loadSettings()
+                                                syncAfterChange()
+                                            }
+                                        },
+                                    ),
+                                )
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth(), variant = ButtonVariant.Danger, icon = "trash",
+                    )
+                }
+            }
+        } else if (editing != null) {
+            Column {
+                ColorPalette(editing.color.lowercase()) { color ->
+                    scope.launch {
+                        repos.categories.update(editing.copy(color = color, isCustomColor = true))
+                        editingCategory = null
+                        ToastManager.show("Color actualizado")
+                        loadSettings()
                     }
                 }
                 Row(Modifier.padding(top = 24.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -642,7 +730,9 @@ fun SettingsScreen(container: AppContainer) {
                         Row(
                             Modifier
                                 .fillMaxWidth()
-                                .touchableOpacity(role = null) { editingCategory = cat }
+                                .touchableOpacity(role = null) {
+                                    if (DEFAULT_EXPENSE_CATEGORIES.any { it.name == cat.name }) editingCategory = cat else openDraft(cat)
+                                }
                                 .padding(vertical = 12.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
@@ -667,19 +757,30 @@ fun SettingsScreen(container: AppContainer) {
                         HorizontalDivider(thickness = 1.dp, color = colors.outlineVariant)
                     }
                 }
+                AppButton(
+                    "Nueva categoría", onClick = { openDraft(null) }, modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
+                    variant = ButtonVariant.Tonal, icon = "add",
+                )
             }
         }
     }
 
     BottomSheet(visible = isWipeSheetOpen, onClose = { isWipeSheetOpen = false }, title = "¿Eliminar todo?") {
-        AppCard(borderColor = colors.error, borderWidth = 1.dp, bottomMargin = 0.dp) {
-            Text("Esta acción eliminará:", color = colors.onSurface, modifier = Modifier.padding(bottom = 8.dp))
-            Text("• Gastos e ingresos", color = colors.onSurfaceVariant)
-            Text("• Todas las cuentas y tarjetas", color = colors.onSurfaceVariant)
-            Text("• Préstamos e inversiones", color = colors.onSurfaceVariant)
-            Text("Los datos NO se podrán recuperar.", color = colors.errorText, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 16.dp))
+        // El contenido de la hoja se ajusta al ancho de sus hijos: sin fillMaxWidth la tarjeta y los botones quedaban
+        // pegados a la izquierda y con márgenes desiguales.
+        AppCard(Modifier.fillMaxWidth(), borderColor = colors.error, borderWidth = 1.dp, bottomMargin = 0.dp) {
+            Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+                Text("Esta acción eliminará:", color = colors.onSurface, textAlign = TextAlign.Center, modifier = Modifier.padding(bottom = 8.dp))
+                Text("• Gastos e ingresos", color = colors.onSurfaceVariant, textAlign = TextAlign.Center)
+                Text("• Todas las cuentas y tarjetas", color = colors.onSurfaceVariant, textAlign = TextAlign.Center)
+                Text("• Préstamos e inversiones", color = colors.onSurfaceVariant, textAlign = TextAlign.Center)
+                Text(
+                    "Los datos NO se podrán recuperar.", color = colors.errorText, fontWeight = FontWeight.Bold,
+                    textAlign = TextAlign.Center, modifier = Modifier.padding(top = 16.dp),
+                )
+            }
         }
-        Row(Modifier.padding(top = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(Modifier.fillMaxWidth().padding(top = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             AppButton("Cancelar", onClick = { isWipeSheetOpen = false }, modifier = Modifier.weight(1f), variant = ButtonVariant.Outlined)
             AppButton(
                 "Eliminar", modifier = Modifier.weight(1f), variant = ButtonVariant.Danger, icon = "trash",
@@ -693,6 +794,34 @@ fun SettingsScreen(container: AppContainer) {
                     }
                 },
             )
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun ColorPalette(selectedColor: String, onPick: (String) -> Unit) {
+    val colors = AppTheme.colors
+    FlowRow(
+        Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        CATEGORY_PALETTE.forEach { color ->
+            val selected = selectedColor == color
+            Box(
+                Modifier
+                    .size(44.dp)
+                    .clip(CircleShape)
+                    .background(hexColor(color), CircleShape)
+                    .border(3.dp, if (selected) colors.onSurface else Color.Transparent, CircleShape)
+                    .touchableOpacity(role = null) { onPick(color) }
+                    .semantics {
+                        contentDescription = "Color $color"
+                        this.selected = selected
+                    },
+                contentAlignment = Alignment.Center,
+            ) { if (selected) Ionicon("checkmark", 20, Color.White) }
         }
     }
 }
