@@ -3,16 +3,19 @@ package com.mixagames666.trackerrntemp.widget
 import android.content.Context
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
+import androidx.glance.LocalSize
 import androidx.glance.ImageProvider
 import androidx.glance.action.actionStartActivity
 import androidx.glance.action.clickable
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.glance.appwidget.GlanceAppWidgetReceiver
+import androidx.glance.appwidget.SizeMode
 import androidx.glance.appwidget.provideContent
 import androidx.glance.appwidget.updateAll
 import androidx.glance.background
@@ -76,15 +79,20 @@ suspend fun loadWidgetSummary(app: TrackerApp): WidgetSummary {
 }
 
 // Paleta clara/oscura del widget (SummaryWidget.tsx -> PALETTE)
-private fun palette(light: Long, dark: Long): ColorProvider = dayNightColorProvider(day = Color(light), night = Color(dark))
+internal fun palette(light: Long, dark: Long): ColorProvider = dayNightColorProvider(day = Color(light), night = Color(dark))
 
-private val TextColor = palette(0xFF0F172A, 0xFFF1F5F9)
-private val MutedColor = palette(0xFF475569, 0xFF94A3B8)
-private val IncomeColor = palette(0xFF059669, 0xFF34D399)
-private val ExpenseColor = palette(0xFFE11D48, 0xFFFB7185)
-private val AccentColor = palette(0xFF4F46E5, 0xFF818CF8)
+internal val TextColor = palette(0xFF0F172A, 0xFFF1F5F9)
+internal val MutedColor = palette(0xFF475569, 0xFF94A3B8)
+internal val IncomeColor = palette(0xFF059669, 0xFF34D399)
+internal val ExpenseColor = palette(0xFFE11D48, 0xFFFB7185)
+internal val AccentColor = palette(0xFF4F46E5, 0xFF818CF8)
+
+/** Ancho (dp) de 3 y de 4 celdas: el widget se redimensiona de 3x2 a 4x2 y la versión estrecha recorta textos. */
+private val CompactSize = DpSize(180.dp, 110.dp)
+private val RegularSize = DpSize(250.dp, 110.dp)
 
 class SummaryWidget : GlanceAppWidget() {
+    override val sizeMode = SizeMode.Responsive(setOf(CompactSize, RegularSize))
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val data = loadWidgetSummary(context.applicationContext as TrackerApp)
@@ -102,6 +110,7 @@ class SummaryWidget : GlanceAppWidget() {
 
 @Composable
 private fun WidgetContent(data: WidgetSummary) {
+    val compact = LocalSize.current.width < RegularSize.width
     Column(
         modifier = GlanceModifier
             .fillMaxSize()
@@ -117,7 +126,7 @@ private fun WidgetContent(data: WidgetSummary) {
                 maxLines = 1,
                 modifier = GlanceModifier.defaultWeight(),
             )
-            Text(text = data.monthLabel, style = TextStyle(fontSize = 11.sp, color = MutedColor))
+            if (!compact) Text(text = data.monthLabel, style = TextStyle(fontSize = 11.sp, color = MutedColor))
         }
 
         Spacer(GlanceModifier.defaultWeight())
@@ -126,7 +135,7 @@ private fun WidgetContent(data: WidgetSummary) {
             Text(text = "Balance total", style = TextStyle(fontSize = 11.sp, color = MutedColor))
             Text(
                 text = data.balance,
-                style = TextStyle(fontSize = 22.sp, fontWeight = FontWeight.Bold, color = if (data.isNegative) ExpenseColor else TextColor),
+                style = TextStyle(fontSize = if (compact) 20.sp else 22.sp, fontWeight = FontWeight.Bold, color = if (data.isNegative) ExpenseColor else TextColor),
                 maxLines = 1,
             )
         }
@@ -135,12 +144,12 @@ private fun WidgetContent(data: WidgetSummary) {
 
         Row(GlanceModifier.fillMaxWidth()) {
             Column(GlanceModifier.defaultWeight()) {
-                Text(text = "Ingresos del mes", style = TextStyle(fontSize = 10.sp, color = MutedColor))
-                Text(text = data.monthIncome, style = TextStyle(fontSize = 14.sp, fontWeight = FontWeight.Bold, color = IncomeColor), maxLines = 1)
+                Text(text = if (compact) "Ingresos" else "Ingresos del mes", style = TextStyle(fontSize = 10.sp, color = MutedColor))
+                Text(text = data.monthIncome, style = TextStyle(fontSize = if (compact) 13.sp else 14.sp, fontWeight = FontWeight.Bold, color = IncomeColor), maxLines = 1)
             }
             Column(horizontalAlignment = Alignment.Horizontal.End) {
-                Text(text = "Gastos del mes", style = TextStyle(fontSize = 10.sp, color = MutedColor))
-                Text(text = data.monthExpenses, style = TextStyle(fontSize = 14.sp, fontWeight = FontWeight.Bold, color = ExpenseColor), maxLines = 1)
+                Text(text = if (compact) "Gastos" else "Gastos del mes", style = TextStyle(fontSize = 10.sp, color = MutedColor))
+                Text(text = data.monthExpenses, style = TextStyle(fontSize = if (compact) 13.sp else 14.sp, fontWeight = FontWeight.Bold, color = ExpenseColor), maxLines = 1)
             }
         }
 

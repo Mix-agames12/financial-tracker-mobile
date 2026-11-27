@@ -2,6 +2,7 @@ package com.mixagames666.trackerrntemp
 
 import android.app.Application
 import com.mixagames666.trackerrntemp.widget.SummaryWidget
+import com.mixagames666.trackerrntemp.widget.UpcomingPaymentWidget
 
 /** Punto de entrada de proceso (equivale al registro de la app en `index.ts`). */
 class TrackerApp : Application() {
@@ -17,5 +18,6 @@ class TrackerApp : Application() {
         container.dataSync.register("recordatorios") { container.notifications.schedulePaymentReminders() }
         container.dataSync.register("alerta de presupuesto") { container.notifications.checkBudgetAlert() }
         container.dataSync.register("widget") { SummaryWidget.updateIfPresent(this@TrackerApp) }
+        container.dataSync.register("widget de próximos pagos") { UpcomingPaymentWidget.updateIfPresent(this@TrackerApp) }
     }
 }

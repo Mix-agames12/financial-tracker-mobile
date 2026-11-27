@@ -9,4 +9,25 @@
     <!-- Widget "Resumen financiero" (app.json -> react-native-android-widget) -->
     <string name="widget_label">Resumen financiero</string>
     <string name="widget_description">Balance total, ingresos y gastos del mes</string>
+
+    <!-- Widget "Accesos rápidos" -->
+    <string name="widget_quick_label">Accesos rápidos</string>
+    <string name="widget_quick_description">Registra un gasto o un ingreso con un toque</string>
+    <string name="widget_quick_expense">Gasto</string>
+    <string name="widget_quick_income">Ingreso</string>
+
+    <!-- Widget "Próximos pagos" -->
+    <string name="widget_upcoming_label">Próximos pagos</string>
+    <string name="widget_upcoming_description">Tu próximo pago y el siguiente: suscripciones, tarjetas y préstamos</string>
+
+    <!-- Datos de ejemplo de las vistas previas del selector de widgets -->
+    <string name="widget_preview_app">Mi Dinero</string>
+    <string name="widget_preview_balance_label">Balance total</string>
+    <string name="widget_preview_balance">$2,450.00</string>
+    <string name="widget_preview_income">$3,200.00</string>
+    <string name="widget_preview_expenses">$750.00</string>
+    <string name="widget_preview_next_label">Próximo pago</string>
+    <string name="widget_preview_next_title">Streaming</string>
+    <string name="widget_preview_next_when">Mañana · $12.99</string>
+    <string name="widget_preview_after">Luego: Tarjeta Visa · 05 dic · $120.00</string>
 </resources>

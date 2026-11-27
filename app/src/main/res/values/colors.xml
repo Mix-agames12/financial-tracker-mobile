@@ -6,4 +6,10 @@
     <color name="app_window_background">#0F172A</color>
     <!-- SummaryWidget.tsx -> PALETTE.light.bg (en modo noche: values-night/colors.xml) -->
     <color name="widget_background">#FFFFFF</color>
+    <!-- Mismos colores que la paleta de SummaryWidget.kt, para las vistas previas del selector de widgets. -->
+    <color name="widget_text">#0F172A</color>
+    <color name="widget_muted">#475569</color>
+    <color name="widget_income">#059669</color>
+    <color name="widget_expense">#E11D48</color>
+    <color name="widget_accent">#4F46E5</color>
 </resources>
