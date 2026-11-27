@@ -124,6 +124,9 @@ private class ExpenseFormState {
     var amountStr by mutableStateOf("")
     var categoryType by mutableStateOf("")
     var detail by mutableStateOf("")
+    var establishment by mutableStateOf("")
+    var hasExtraCharge by mutableStateOf(false)
+    var extraChargeStr by mutableStateOf("")
     var paymentMethod by mutableStateOf(PaymentMethod.DEBIT)
     var selectedDebit by mutableStateOf("")
     var selectedCredit by mutableStateOf("")
@@ -153,6 +156,9 @@ private class ExpenseFormState {
         amountStr = ""
         categoryType = ""
         detail = ""
+        establishment = ""
+        hasExtraCharge = false
+        extraChargeStr = ""
         paymentMethod = ExpenseFormMemory.paymentMethod
         selectedDebit = ExpenseFormMemory.debitAccount
         selectedCredit = ExpenseFormMemory.creditAccount
@@ -174,6 +180,7 @@ private class ExpenseFormState {
         amountStr = toAmountInput(exp.amount)
         categoryType = exp.category
         detail = exp.detail
+        establishment = exp.establishment.orEmpty()
         paymentMethod = exp.paymentMethod.ifEmpty { PaymentMethod.CASH }
         selectedDebit = exp.accountName.orEmpty()
         selectedCredit = exp.cardName.orEmpty()
@@ -194,7 +201,8 @@ private class ExpenseFormState {
     }
 
     fun toForm() = ExpenseForm(
-        amountStr = amountStr, categoryType = categoryType, detail = detail, paymentMethod = paymentMethod,
+        amountStr = amountStr, categoryType = categoryType, detail = detail, establishment = establishment,
+        extraChargeStr = if (hasExtraCharge) extraChargeStr else "", paymentMethod = paymentMethod,
         selectedDebit = selectedDebit, selectedCredit = selectedCredit, isDeferred = isDeferred, deferredMonths = deferredMonths,
         dateStr = dateStr, timeStr = timeStr, tags = tags, isRecurring = isRecurring, recurringFrequency = recurringFrequency,
         recurringDay = recurringDay, recurringDate = recurringDate, subscriptionType = subscriptionType,
@@ -443,6 +451,7 @@ fun ExpensesScreen(container: AppContainer) {
                                         Text(
                                             text = buildString {
                                                 append(exp.category)
+                                                if (!exp.establishment.isNullOrEmpty()) append(" · ${exp.establishment}")
                                                 if (exp.paymentMethod == PaymentMethod.DEBIT && !exp.accountName.isNullOrEmpty()) append(" · ${exp.accountName}")
                                                 if (exp.paymentMethod == PaymentMethod.CREDIT && !exp.cardName.isNullOrEmpty()) append(" · ${exp.cardName}")
                                                 if (exp.isDeferred == true) append(" · Diferido ${exp.deferredMonths}m")
@@ -504,6 +513,7 @@ fun ExpensesScreen(container: AppContainer) {
                         exp.accountName?.takeIf { it.isNotEmpty() } ?: exp.cardName?.takeIf { it.isNotEmpty() } ?: "-",
                         Modifier.fillMaxWidth(0.45f),
                     )
+                    if (!exp.establishment.isNullOrEmpty()) DetailItem("Establecimiento", exp.establishment, Modifier.fillMaxWidth(0.45f))
                     DetailItem("Fecha", formatDate(exp.date), Modifier.fillMaxWidth(0.45f))
                     if (exp.isDeferred == true) DetailItem("Diferido", "${exp.deferredMonths} meses", Modifier.fillMaxWidth(0.45f))
                     if (exp.isRecurring == true) DetailItem("Recurrente", describeRecurrence(exp), Modifier.fillMaxWidth(0.45f))
@@ -665,6 +675,27 @@ private fun ExpenseFormContent(
             }
         }
 
+        // Al editar no se cambian las filas de impuestos ya guardadas (ver ExpenseService.save).
+        if (form.editingId == null) {
+            Column {
+                FieldLabel("¿Tiene impuesto o recargo?")
+                ChipRow {
+                    Chip(label = "Sí", active = form.hasExtraCharge, onClick = { form.hasExtraCharge = true })
+                    Chip(label = "No", active = !form.hasExtraCharge, onClick = { form.hasExtraCharge = false })
+                }
+            }
+            if (form.hasExtraCharge) {
+                AppTextField(
+                    label = "Valor del impuesto o recargo",
+                    placeholder = "Ej. 1.50",
+                    keyboard = FieldKeyboard.Decimal,
+                    value = form.extraChargeStr,
+                    onValueChange = { form.extraChargeStr = it },
+                    prefix = getCurrencySymbol(),
+                )
+            }
+        }
+
         Column {
             FieldLabel("Categoría *")
             ChipFlow {
@@ -682,6 +713,17 @@ private fun ExpenseFormContent(
             onValueChange = { form.detail = it },
             error = if (form.showErrors && form.detailMissing) "Escribe un detalle, por ejemplo «Supermercado»" else null,
         )
+
+        Column {
+            AppTextField(label = "Establecimiento (Opcional)", placeholder = "Ej. Supermercado, clínica…", value = form.establishment, onValueChange = { form.establishment = it })
+            val typed = form.establishment.trim()
+            val matches = ui.establishments.filter { it.contains(typed, ignoreCase = true) && !it.equals(typed, ignoreCase = true) }.take(8)
+            if (matches.isNotEmpty()) {
+                ChipScrollRow {
+                    matches.forEach { Chip(label = it, active = false, onClick = { form.establishment = it }) }
+                }
+            }
+        }
 
         Column {
             FieldLabel("Método de pago")

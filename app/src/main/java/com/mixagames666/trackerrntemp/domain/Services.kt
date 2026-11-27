@@ -82,6 +82,8 @@ data class ExpenseForm(
     val recurringDay: String = "",
     val recurringDate: String = "", // cobro anual (YYYY-MM-DD)
     val subscriptionType: String = "",
+    val establishment: String = "",
+    val extraChargeStr: String = "", // impuesto o recargo propio de este pago; vacío = ninguno
 )
 
 class ExpenseService(
@@ -100,8 +102,14 @@ class ExpenseService(
         if (form.categoryType.isEmpty()) return ServiceResult.Alert("Error", "Selecciona una categoría")
         if (form.detail.trim().isEmpty()) return ServiceResult.Alert("Error", "Ingresa el detalle del gasto")
 
+        // Al editar no se tocan las filas de impuestos ya creadas: el recargo sólo se acepta en altas.
+        val extraCharge = if (editingId == null && form.extraChargeStr.isNotBlank()) JsCompat.parseFloat(form.extraChargeStr.replace(',', '.')) else 0.0
+        if (extraCharge.isNaN() || extraCharge < 0) return ServiceResult.Alert("Error", "Ingresa un valor válido para el impuesto o recargo")
+
         val taxes = calcTaxes(taxesConfig, amount) { it.applyTo.contains("Gastos:${form.categoryType}") }
-        val totalCharge = taxes.totalCharge
+        // Impuestos globales y recargo propio se suman en una sola fila hija, no en dos.
+        val totalTax = taxes.totalTax + extraCharge
+        val totalCharge = amount + totalTax
 
         // Recurrente anual: día y mes de la fecha de cobro elegida (por defecto, la del gasto).
         val annualParts = form.recurringDate.ifEmpty { form.dateStr.ifEmpty { getToday() } }.split('-').map { JsCompat.number(it) }
@@ -113,6 +121,7 @@ class ExpenseService(
             amount = JsCompat.round(amount * 100) / 100,
             category = form.categoryType,
             detail = form.detail.trim(),
+            establishment = form.establishment.trim().ifEmpty { null },
             paymentMethod = pm,
             accountName = if (pm == PaymentMethod.DEBIT || pm == PaymentMethod.CASH) form.selectedDebit else "",
             cardName = if (pm == PaymentMethod.CREDIT) form.selectedCredit else "",
@@ -205,11 +214,11 @@ class ExpenseService(
                 cardPurchases.updateCardPurchase(before, updated, card, nextPaymentDate)
             } else {
                 val expense = repos.expenses.add(payload)
-                if (taxes.appliesTaxes && taxes.totalTax > 0) {
+                if (totalTax > 0) {
                     repos.expenses.add(
                         payload.copy(
                             detail = "${payload.detail}${TAX_DETAIL_SUFFIX}",
-                            amount = roundMoney(taxes.totalTax),
+                            amount = roundMoney(totalTax),
                             parentExpenseId = expense.id,
                         ),
                     )

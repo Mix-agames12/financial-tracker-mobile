@@ -49,6 +49,7 @@ data class Expense(
     val isInvestmentDeposit: Boolean? = null,
     val investmentId: String? = null,
     val totalCharge: Double? = null,
+    val establishment: String? = null, // comercio o proveedor (supermercado, clínica…)
     override val createdAt: String? = null,
 ) : Stored<Expense> {
     override fun stamped(id: String, createdAt: String) = copy(id = id, createdAt = createdAt)
