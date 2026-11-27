@@ -37,6 +37,14 @@ fun applyExpenseFilters(expenses: List<Expense>, f: ExpenseFilters): List<Expens
         (f.method.isEmpty() || e.paymentMethod == f.method)
 }
 
+/** Establecimientos ya usados, sin repetir (sin distinguir mayúsculas): primero los más frecuentes y, a igual uso, los más recientes. */
+fun establishmentSuggestions(expenses: List<Expense>): List<String> = expenses
+    .sortedByDescending { it.date }
+    .mapNotNull { e -> e.establishment?.trim()?.takeIf { it.isNotEmpty() } }
+    .groupBy { it.lowercase() }
+    .values.sortedByDescending { it.size }
+    .map { it.first() }
+
 /** Heuristic H7 (memoria de estado): lo último elegido se reutiliza en el siguiente gasto durante el proceso. */
 object ExpenseFormMemory {
     var paymentMethod: String = PaymentMethod.DEBIT
@@ -53,6 +61,7 @@ class ExpensesViewModel(private val container: AppContainer) : ViewModel() {
         val creditCards: List<CreditCard> = emptyList(),
         val taxesConfig: TaxesConfig? = null,
         val expenseCategoryNames: List<String> = emptyList(),
+        val establishments: List<String> = emptyList(),
         val appliedFilters: ExpenseFilters = ExpenseFilters(),
         val refreshing: Boolean = false,
     )
@@ -71,6 +80,7 @@ class ExpensesViewModel(private val container: AppContainer) : ViewModel() {
 
             // Categorías presentes en los gastos (incluye "Préstamo" o "Inversión", que genera la app).
             val names = data.map { it.category }.filter { it.isNotEmpty() }.distinct()
+            val establishments = establishmentSuggestions(data)
             data = applyExpenseFilters(data, _state.value.appliedFilters)
             data = data.sortedWith { a, b -> b.date.compareTo(a.date) }
 
@@ -79,6 +89,7 @@ class ExpensesViewModel(private val container: AppContainer) : ViewModel() {
             _state.value = _state.value.copy(
                 expenses = data,
                 expenseCategoryNames = names,
+                establishments = establishments,
                 categories = cats,
                 accounts = repos.accounts.getAll(),
                 creditCards = repos.creditCards.getAll(),
