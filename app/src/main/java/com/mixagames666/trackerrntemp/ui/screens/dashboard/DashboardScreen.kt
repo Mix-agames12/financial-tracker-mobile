@@ -10,6 +10,8 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -326,11 +328,12 @@ fun DashboardScreen(container: AppContainer, onOpenSettings: () -> Unit) {
                     Row(
                         Modifier
                             .fillMaxWidth()
-                            .padding(bottom = 16.dp),
+                            .padding(bottom = 16.dp)
+                            .height(IntrinsicSize.Min), // ambas tarjetas igual de altas aunque la deuda tenga desglose
                         horizontalArrangement = Arrangement.spacedBy(16.dp),
                     ) {
                         StatTile(
-                            modifier = Modifier.weight(1f),
+                            modifier = Modifier.weight(1f).fillMaxHeight(),
                             icon = { MdiPiggyBank(26, savingsColor) },
                             tint = savingsColor,
                             label = "Ahorro",
@@ -338,7 +341,7 @@ fun DashboardScreen(container: AppContainer, onOpenSettings: () -> Unit) {
                             valueColor = savingsColor,
                         )
                         StatTile(
-                            modifier = Modifier.weight(1f),
+                            modifier = Modifier.weight(1f).fillMaxHeight(),
                             icon = { Ionicon("card", 26, colors.warningText) },
                             tint = colors.warningText,
                             label = "Deuda activa",

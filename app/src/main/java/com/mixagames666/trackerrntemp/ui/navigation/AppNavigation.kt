@@ -77,6 +77,11 @@ private enum class MainTab(val route: String, val label: String, val iconFocused
 @Composable
 fun AppNavigation(container: AppContainer) {
     val nav = rememberNavController()
+    // Acción del widget con Configuración abierta: volver a las pestañas para que se vea el formulario.
+    val quickAction = QuickAction.pending
+    LaunchedEffect(quickAction) {
+        if (quickAction != null) nav.popBackStack(ROUTE_MAIN, inclusive = false)
+    }
     NavHost(
         navController = nav,
         startDestination = ROUTE_MAIN,
@@ -105,6 +110,8 @@ private fun MainTabs(container: AppContainer, onOpenSettings: () -> Unit) {
             QuickAction.INCOME -> MainTab.Income
             else -> return@LaunchedEffect
         }
+        // Ya en esa pestaña: navegar la recrearía y su pantalla perdería el formulario recién abierto.
+        if (tabNav.currentDestination?.route == tab.route) return@LaunchedEffect
         tabNav.navigate(tab.route) {
             popUpTo(tabNav.graph.findStartDestination().id) { saveState = true }
             launchSingleTop = true
