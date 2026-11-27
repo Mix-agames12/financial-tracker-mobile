@@ -238,6 +238,7 @@ data class LoanForm(
     val installments: String = "",
     val paidInstallments: String = "",
     val nextPaymentDate: String = "",
+    val entity: String = "",
 )
 
 class LoanService(
@@ -268,6 +269,7 @@ class LoanService(
         val base = editing ?: Loan()
         val payload = base.copy(
             name = form.name.trim(),
+            entity = form.entity.trim().ifEmpty { null },
             totalAmount = tAmount,
             interestRate = iRate,
             installments = instInt,

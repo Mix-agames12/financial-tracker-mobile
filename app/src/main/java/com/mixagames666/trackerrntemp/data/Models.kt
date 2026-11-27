@@ -109,6 +109,7 @@ data class Loan(
     val cardId: String? = null, // tarjeta en la que se cargó la compra
     val sourceExpenseId: String? = null, // gasto (compra con tarjeta) que creó el préstamo
     val cardOutstanding: Double? = null, // parte de la compra que sigue cargada en la tarjeta
+    val entity: String? = null, // entidad financiera que otorgó el préstamo
     override val createdAt: String? = null,
 ) : Stored<Loan> {
     override fun stamped(id: String, createdAt: String) = copy(id = id, createdAt = createdAt)

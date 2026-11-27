@@ -359,6 +359,22 @@ fun getCardCycleSummary(
     )
 }
 
+/** Lo que se paga cada mes por las compras pendientes de una tarjeta y cuándo cae su última cuota. */
+data class CardInstallmentPlan(val monthlyTotal: Double, val lastPaymentDate: String?)
+
+/** `lastPaymentDate` ignora las compras sin fecha de próximo pago (no se puede proyectar). */
+fun cardInstallmentPlan(purchases: List<CardPurchaseItem>): CardInstallmentPlan {
+    val pending = purchases.filter { !it.isPaid }
+    val last = pending.mapNotNull { p ->
+        val start = try { LocalDate.parse(p.loan.nextPaymentDate) } catch (_: Exception) { return@mapNotNull null }
+        start.plusMonths(max(1, p.loan.installments - p.loan.paidInstallments) - 1L)
+    }.maxOrNull()
+    return CardInstallmentPlan(
+        monthlyTotal = roundMoney(pending.sumOf { min(roundMoney(it.loan.monthlyQuota), it.pending) }),
+        lastPaymentDate = last?.let { toLocalDateStr(it) },
+    )
+}
+
 /**
  * Fecha del próximo pago de una compra con tarjeta (copia de calculateCreditCardNextPaymentDate de
  * ExpensesScreen): el mes siguiente a la compra, o el subsiguiente si cae después del corte.

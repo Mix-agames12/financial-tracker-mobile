@@ -48,6 +48,7 @@ import com.mixagames666.trackerrntemp.domain.CardCycleSummary
 import com.mixagames666.trackerrntemp.domain.LoanForm
 import com.mixagames666.trackerrntemp.domain.ServiceResult
 import com.mixagames666.trackerrntemp.domain.availabilityLevel
+import com.mixagames666.trackerrntemp.domain.cardInstallmentPlan
 import com.mixagames666.trackerrntemp.domain.calcTaxes
 import com.mixagames666.trackerrntemp.domain.getCardCycleSummary
 import com.mixagames666.trackerrntemp.ui.components.AlertButton
@@ -83,8 +84,10 @@ import com.mixagames666.trackerrntemp.util.formatCurrency
 import com.mixagames666.trackerrntemp.util.formatDate
 import com.mixagames666.trackerrntemp.util.formatDateShort
 import com.mixagames666.trackerrntemp.util.getCurrencySymbol
+import com.mixagames666.trackerrntemp.util.getMonthName
 import com.mixagames666.trackerrntemp.util.orZero
 import com.mixagames666.trackerrntemp.util.toAmountInput
+import java.time.LocalDate
 import kotlinx.coroutines.launch
 
 // Port de screens/LoansScreen.tsx
@@ -111,6 +114,7 @@ fun LoansScreen(container: AppContainer) {
     var installments by remember { mutableStateOf("") }
     var paidInstallments by remember { mutableStateOf("") }
     var nextPaymentDate by remember { mutableStateOf("") }
+    var entity by remember { mutableStateOf("") }
     var isDatePickerOpen by remember { mutableStateOf(false) }
 
     // Selected for details
@@ -128,13 +132,14 @@ fun LoansScreen(container: AppContainer) {
         installments = loan?.installments?.toString().orEmpty()
         paidInstallments = loan?.paidInstallments?.toString() ?: "0"
         nextPaymentDate = loan?.nextPaymentDate.orEmpty()
+        entity = loan?.entity.orEmpty()
         isDetailOpen = false
         isFormOpen = true
     }
 
     fun saveLoan() {
         scope.launch {
-            when (val result = vm.saveLoan(LoanForm(name, totalAmount, interestRate, installments, paidInstallments, nextPaymentDate), editingData)) {
+            when (val result = vm.saveLoan(LoanForm(name, totalAmount, interestRate, installments, paidInstallments, nextPaymentDate, entity), editingData)) {
                 is ServiceResult.Alert -> Alerts.alert(result.title, result.message)
                 is ServiceResult.Done -> {
                     isFormOpen = false
@@ -328,6 +333,8 @@ fun LoansScreen(container: AppContainer) {
         FormColumn {
             AppTextField("Nombre / Descripción *", name, { name = it }, placeholder = "Ej. Préstamo Auto")
 
+            AppTextField("Entidad financiera", entity, { entity = it }, placeholder = "Ej. Banco Pichincha")
+
             AppTextField(
                 "Monto total original *", totalAmount, { totalAmount = it },
                 placeholder = "Ej. 15000", keyboard = FieldKeyboard.Decimal, prefix = getCurrencySymbol(),
@@ -513,7 +520,10 @@ private fun LoanCard(loan: Loan, onClick: () -> Unit) {
             ) {
                 Column(Modifier.weight(1f)) {
                     Text(loan.name, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = colors.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text("${loan.paidInstallments}/${loan.installments} cuotas", fontSize = 12.sp, color = colors.onSurfaceVariant)
+                    Text(
+                        listOfNotNull(loan.entity?.takeIf { it.isNotEmpty() }, "${loan.paidInstallments}/${loan.installments} cuotas").joinToString(" · "),
+                        fontSize = 12.sp, color = colors.onSurfaceVariant,
+                    )
                 }
                 StatusBadge(statusText, statusColor)
             }
@@ -595,6 +605,7 @@ private fun LoanDetail(
         }
 
         DetailGrid {
+            if (!loan.entity.isNullOrEmpty()) DetailItem("Entidad financiera", loan.entity, item)
             DetailItem("Total c/interés", formatCurrency(loan.totalWithInterest?.takeIf { it != 0.0 } ?: loan.totalAmount), item)
             DetailItem("Tasa interés", "${JsCompat.numberToString(loan.interestRate)}%", item)
             DetailItem("Cuota mensual", formatCurrency(loan.monthlyQuota), item)
@@ -679,6 +690,33 @@ private fun CardDetail(card: CreditCard, summary: CardCycleSummary, onOpenLoan: 
             "\"Por pagar\" son las compras hasta el último corte; \"Deuda activa\", las posteriores al corte y las cuotas siguientes.",
             fontSize = 12.sp, color = colors.onSurfaceVariant, modifier = Modifier.padding(top = 16.dp),
         )
+
+        val plan = cardInstallmentPlan(summary.purchases)
+        if (plan.monthlyTotal > 0) {
+            Text(
+                "CUOTAS MENSUALES",
+                fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.5.sp, color = colors.onSurfaceVariant,
+                modifier = Modifier.padding(top = 24.dp, bottom = 8.dp),
+            )
+            DetailGrid {
+                DetailItem("Cuota total al mes", formatCurrency(plan.monthlyTotal), item, colors.error)
+                DetailItem(
+                    "Deuda pagada en",
+                    plan.lastPaymentDate?.let { d -> LocalDate.parse(d).let { "${getMonthName(it.monthValue)} ${it.year}" } } ?: "-",
+                    item,
+                )
+            }
+            summary.purchases.filter { !it.isPaid }.forEach { p ->
+                val left = p.loan.installments - p.loan.paidInstallments
+                Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text(
+                        "${p.title} · $left ${if (left == 1) "cuota restante" else "cuotas restantes"}",
+                        fontSize = 13.sp, color = colors.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).padding(end = 8.dp),
+                    )
+                    Text("${formatCurrency(p.loan.monthlyQuota)} · resta ${formatCurrency(p.pending)}", fontSize = 13.sp, color = colors.onSurfaceVariant)
+                }
+            }
+        }
 
         Text(
             "COMPRAS",
