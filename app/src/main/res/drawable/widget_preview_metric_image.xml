@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Vista previa de respaldo (Android 11-): tarjeta con un arco de progreso. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="110dp"
+    android:height="110dp"
+    android:viewportWidth="110"
+    android:viewportHeight="110">
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M24,0H86A24,24 0 0 1 110,24V86A24,24 0 0 1 86,110H24A24,24 0 0 1 0,86V24A24,24 0 0 1 24,0Z" />
+    <path
+        android:fillColor="#0F172A"
+        android:pathData="M14,14h28v6h-28z" />
+    <path
+        android:strokeColor="#CBD5E1"
+        android:strokeWidth="10"
+        android:strokeLineCap="round"
+        android:pathData="M20,92 A35,35 0 0 1 90,92" />
+    <path
+        android:strokeColor="#6063EA"
+        android:strokeWidth="10"
+        android:strokeLineCap="round"
+        android:pathData="M20,92 A35,35 0 0 1 71,61" />
+</vector>

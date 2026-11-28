@@ -20,6 +20,12 @@
     <string name="widget_upcoming_label">Próximos pagos</string>
     <string name="widget_upcoming_description">Tu próximo pago y el siguiente: suscripciones, tarjetas y préstamos</string>
 
+    <!-- Widget "Métrica" -->
+    <string name="widget_metric_label">Métrica</string>
+    <string name="widget_metric_description">Sigue una cifra a tu elección: límite de gastos, ahorro, balance, deuda…</string>
+    <string name="widget_preview_metric_value">71%</string>
+    <string name="widget_preview_metric_label">del límite mensual</string>
+
     <!-- Datos de ejemplo de las vistas previas del selector de widgets -->
     <string name="widget_preview_app">Mi Dinero</string>
     <string name="widget_preview_balance_label">Balance total</string>

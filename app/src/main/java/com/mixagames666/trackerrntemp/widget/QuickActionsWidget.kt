@@ -15,11 +15,10 @@ import androidx.glance.action.ActionParameters
 import androidx.glance.action.actionParametersOf
 import androidx.glance.action.clickable
 import androidx.glance.appwidget.GlanceAppWidget
-import androidx.glance.appwidget.GlanceAppWidgetReceiver
+import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.glance.appwidget.SizeMode
 import androidx.glance.action.actionStartActivity
 import androidx.glance.appwidget.provideContent
-import androidx.glance.background
 import androidx.glance.layout.Alignment
 import androidx.glance.layout.Column
 import androidx.glance.layout.Row
@@ -46,25 +45,26 @@ class QuickActionsWidget : GlanceAppWidget() {
     override val sizeMode = SizeMode.Responsive(setOf(IconOnlySize, WithLabelSize))
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
-        provideContent { QuickActionsContent() }
+        val opacity = WidgetPrefs.opacity(context, GlanceAppWidgetManager(context).getAppWidgetId(id))
+        provideContent { QuickActionsContent(opacity) }
     }
 }
 
 @Composable
-private fun QuickActionsContent() {
+private fun QuickActionsContent(opacity: Int) {
     // 1x1: sólo íconos (la etiqueta no cabe); 2x1: ícono + etiqueta.
     val withLabel = LocalSize.current.width >= WithLabelSize.width
-    Row(
-        GlanceModifier.fillMaxSize().background(ImageProvider(R.drawable.widget_background)),
-        verticalAlignment = Alignment.Vertical.CenterVertically,
-    ) {
-        QuickButton(QuickAction.EXPENSE, "Gasto", R.drawable.ic_widget_remove, ExpenseColor, withLabel)
-        QuickButton(QuickAction.INCOME, "Ingreso", R.drawable.ic_widget_add, IncomeColor, withLabel)
+    val style = WidgetStyle(opacity)
+    GlassBox(opacity, radiusDp = 20) {
+        Row(GlanceModifier.fillMaxSize(), verticalAlignment = Alignment.Vertical.CenterVertically) {
+            QuickButton(QuickAction.EXPENSE, "Gasto", R.drawable.ic_widget_remove, ExpenseColor, style.text, withLabel)
+            QuickButton(QuickAction.INCOME, "Ingreso", R.drawable.ic_widget_add, IncomeColor, style.text, withLabel)
+        }
     }
 }
 
 @Composable
-private fun RowScope.QuickButton(action: String, label: String, icon: Int, tint: ColorProvider, withLabel: Boolean) {
+private fun RowScope.QuickButton(action: String, label: String, icon: Int, tint: ColorProvider, labelColor: ColorProvider, withLabel: Boolean) {
     // Cada botón ocupa toda la altura del widget: el área táctil es la mitad de la celda como mínimo.
     Column(
         GlanceModifier
@@ -77,11 +77,11 @@ private fun RowScope.QuickButton(action: String, label: String, icon: Int, tint:
         Image(ImageProvider(icon), contentDescription = label, modifier = GlanceModifier.size(24.dp), colorFilter = ColorFilter.tint(tint))
         if (withLabel) {
             Spacer(GlanceModifier.height(2.dp))
-            Text(label, style = TextStyle(fontSize = 12.sp, fontWeight = FontWeight.Medium, color = TextColor), maxLines = 1)
+            Text(label, style = TextStyle(fontSize = 12.sp, fontWeight = FontWeight.Medium, color = labelColor), maxLines = 1)
         }
     }
 }
 
-class QuickActionsReceiver : GlanceAppWidgetReceiver() {
+class QuickActionsReceiver : BaseWidgetReceiver() {
     override val glanceAppWidget: GlanceAppWidget = QuickActionsWidget()
 }

@@ -3,10 +3,12 @@
 <data-extraction-rules>
     <cloud-backup>
         <exclude domain="file" path="documents/" />
+        <exclude domain="sharedpref" path="widget_prefs.xml" />
         <exclude domain="cache" />
     </cloud-backup>
     <device-transfer>
         <exclude domain="file" path="documents/" />
+        <exclude domain="sharedpref" path="widget_prefs.xml" />
         <exclude domain="cache" />
     </device-transfer>
 </data-extraction-rules>

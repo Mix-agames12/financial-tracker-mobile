@@ -2,5 +2,6 @@
 <!-- Android 11-: la copia automática incluye los datos de la app (las colecciones JSON de files/stores). -->
 <full-backup-content>
     <exclude domain="file" path="documents/" />
+    <exclude domain="sharedpref" path="widget_prefs.xml" /> <!-- los appWidgetId no valen en otro dispositivo -->
     <exclude domain="cache" />
 </full-backup-content>
