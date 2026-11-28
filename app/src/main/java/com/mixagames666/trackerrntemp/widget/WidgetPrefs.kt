@@ -1,7 +1,19 @@
 package com.mixagames666.trackerrntemp.widget
 
 import android.content.Context
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.glance.GlanceId
+import androidx.glance.appwidget.GlanceAppWidget
+import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.glance.appwidget.GlanceAppWidgetReceiver
+import androidx.glance.appwidget.state.updateAppWidgetState
+import androidx.glance.currentState
 
 /** Métrica que muestra el widget «Métrica» 2x2 (la elige el usuario al configurarlo). */
 enum class Metric(val key: String, val title: String, val description: String) {
@@ -44,4 +56,28 @@ abstract class BaseWidgetReceiver : GlanceAppWidgetReceiver() {
         super.onDeleted(context, appWidgetIds)
         WidgetPrefs.clear(context, appWidgetIds)
     }
+}
+
+// Glance mantiene viva la sesión del widget unos segundos tras dibujarlo: en ese lapso `update()` sólo recompone y
+// lo leído en provideGlance quedaría viejo. Cada actualización sube REV (estado de Glance) y el contenido recarga.
+private val REV = intPreferencesKey("rev")
+
+/** Datos del widget que se recargan con cada [refreshWidget]/[refreshAll]; [initial] es la carga de provideGlance. */
+@Composable
+internal fun <T> rememberWidgetData(initial: T, load: suspend () -> T): T {
+    val rev = currentState(REV) ?: 0
+    val firstRev = remember { rev }
+    var value by remember { mutableStateOf(initial) }
+    LaunchedEffect(rev) { if (rev != firstRev) value = load() }
+    return value
+}
+
+internal suspend fun refreshWidget(context: Context, widget: GlanceAppWidget, id: GlanceId) {
+    updateAppWidgetState(context, id) { it[REV] = (it[REV] ?: 0) + 1 }
+    widget.update(context, id)
+}
+
+/** Redibuja con datos nuevos todas las instancias colocadas de [widget]. */
+internal suspend fun refreshAll(context: Context, widget: GlanceAppWidget) {
+    GlanceAppWidgetManager(context).getGlanceIds(widget::class.java).forEach { refreshWidget(context, widget, it) }
 }

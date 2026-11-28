@@ -18,7 +18,6 @@ import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.glance.appwidget.SizeMode
 import androidx.glance.appwidget.provideContent
-import androidx.glance.appwidget.updateAll
 import androidx.glance.layout.Alignment
 import androidx.glance.layout.Column
 import androidx.glance.layout.ContentScale
@@ -151,15 +150,19 @@ class MetricWidget : GlanceAppWidget() {
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val appWidgetId = GlanceAppWidgetManager(context).getAppWidgetId(id)
-        val metric = WidgetPrefs.metric(context, appWidgetId)
-        val opacity = WidgetPrefs.opacity(context, appWidgetId)
-        val value = loadMetric(context.applicationContext as TrackerApp, metric)
-        provideContent { MetricContent(value, opacity) }
+        val load = suspend {
+            loadMetric(context.applicationContext as TrackerApp, WidgetPrefs.metric(context, appWidgetId)) to WidgetPrefs.opacity(context, appWidgetId)
+        }
+        val initial = load()
+        provideContent {
+            val (value, opacity) = rememberWidgetData(initial, load)
+            MetricContent(value, opacity)
+        }
     }
 
     companion object {
         suspend fun updateIfPresent(context: Context) {
-            if (GlanceAppWidgetManager(context).getGlanceIds(MetricWidget::class.java).isNotEmpty()) MetricWidget().updateAll(context)
+            refreshAll(context, MetricWidget())
         }
     }
 }

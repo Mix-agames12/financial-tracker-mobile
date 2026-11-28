@@ -45,8 +45,10 @@ class QuickActionsWidget : GlanceAppWidget() {
     override val sizeMode = SizeMode.Responsive(setOf(IconOnlySize, WithLabelSize))
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
-        val opacity = WidgetPrefs.opacity(context, GlanceAppWidgetManager(context).getAppWidgetId(id))
-        provideContent { QuickActionsContent(opacity) }
+        val appWidgetId = GlanceAppWidgetManager(context).getAppWidgetId(id)
+        val load = suspend { WidgetPrefs.opacity(context, appWidgetId) }
+        val initial = load()
+        provideContent { QuickActionsContent(rememberWidgetData(initial, load)) }
     }
 }
 

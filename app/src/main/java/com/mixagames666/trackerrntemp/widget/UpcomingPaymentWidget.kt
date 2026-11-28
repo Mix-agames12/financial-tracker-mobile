@@ -14,7 +14,6 @@ import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.glance.action.actionStartActivity
 import androidx.glance.appwidget.SizeMode
 import androidx.glance.appwidget.provideContent
-import androidx.glance.appwidget.updateAll
 import androidx.glance.layout.Alignment
 import androidx.glance.layout.Column
 import androidx.glance.layout.Spacer
@@ -51,18 +50,23 @@ class UpcomingPaymentWidget : GlanceAppWidget() {
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val app = context.applicationContext as TrackerApp
-        app.container.legacyMigration.await() // el widget puede dibujarse antes que la app al arrancar el proceso
-        applySavedCurrency(app.container.repos)
-        val payments = getUpcomingPayments(app.container.repos, 30).filter { it.daysLeft >= 0 }
-        val opacity = WidgetPrefs.opacity(context, GlanceAppWidgetManager(context).getAppWidgetId(id))
-        provideContent { UpcomingPaymentContent(payments.getOrNull(0), payments.getOrNull(1), opacity) }
+        val appWidgetId = GlanceAppWidgetManager(context).getAppWidgetId(id)
+        val load = suspend {
+            app.container.legacyMigration.await() // el widget puede dibujarse antes que la app al arrancar el proceso
+            applySavedCurrency(app.container.repos)
+            getUpcomingPayments(app.container.repos, 30).filter { it.daysLeft >= 0 } to WidgetPrefs.opacity(context, appWidgetId)
+        }
+        val initial = load()
+        provideContent {
+            val (payments, opacity) = rememberWidgetData(initial, load)
+            UpcomingPaymentContent(payments.getOrNull(0), payments.getOrNull(1), opacity)
+        }
     }
 
     companion object {
         /** Redibuja el widget si está en la pantalla de inicio. */
         suspend fun updateIfPresent(context: Context) {
-            val ids = GlanceAppWidgetManager(context).getGlanceIds(UpcomingPaymentWidget::class.java)
-            if (ids.isNotEmpty()) UpcomingPaymentWidget().updateAll(context)
+            refreshAll(context, UpcomingPaymentWidget())
         }
     }
 }

@@ -20,7 +20,6 @@ import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.glance.appwidget.SizeMode
 import androidx.glance.appwidget.provideContent
-import androidx.glance.appwidget.updateAll
 import androidx.glance.layout.Alignment
 import androidx.glance.layout.Column
 import androidx.glance.layout.ContentScale
@@ -124,21 +123,27 @@ private val RegularSize = DpSize(250.dp, 110.dp)
 /** Al estirarlo en alto (>= ~4 celdas) se añaden categorías y los últimos 7 días. */
 private val TallCompactSize = DpSize(180.dp, 250.dp)
 private val TallRegularSize = DpSize(250.dp, 250.dp)
+/** Aún más alto: la gráfica crece y vuelve la línea de próximo pago. */
+private val XlCompactSize = DpSize(180.dp, 380.dp)
+private val XlRegularSize = DpSize(250.dp, 380.dp)
 
 class SummaryWidget : GlanceAppWidget() {
-    override val sizeMode = SizeMode.Responsive(setOf(CompactSize, RegularSize, TallCompactSize, TallRegularSize))
+    override val sizeMode = SizeMode.Responsive(setOf(CompactSize, RegularSize, TallCompactSize, TallRegularSize, XlCompactSize, XlRegularSize))
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
-        val data = loadWidgetSummary(context.applicationContext as TrackerApp)
-        val opacity = WidgetPrefs.opacity(context, GlanceAppWidgetManager(context).getAppWidgetId(id))
-        provideContent { WidgetContent(data, opacity) }
+        val appWidgetId = GlanceAppWidgetManager(context).getAppWidgetId(id)
+        val load = suspend { loadWidgetSummary(context.applicationContext as TrackerApp) to WidgetPrefs.opacity(context, appWidgetId) }
+        val initial = load()
+        provideContent {
+            val (data, opacity) = rememberWidgetData(initial, load)
+            WidgetContent(data, opacity)
+        }
     }
 
     companion object {
         /** Redibuja el widget de resumen si está en la pantalla de inicio. */
         suspend fun updateIfPresent(context: Context) {
-            val ids = GlanceAppWidgetManager(context).getGlanceIds(SummaryWidget::class.java)
-            if (ids.isNotEmpty()) SummaryWidget().updateAll(context)
+            refreshAll(context, SummaryWidget())
         }
     }
 }
@@ -164,7 +169,7 @@ private fun WidgetContent(data: WidgetSummary, opacity: Int) {
                 if (!compact) Text(text = data.monthLabel, style = TextStyle(fontSize = 11.sp, color = style.muted))
             }
 
-            Spacer(GlanceModifier.defaultWeight())
+            Spacer(if (tall) GlanceModifier.height(10.dp) else GlanceModifier.defaultWeight())
 
             Column {
                 Text(text = "Balance total", style = TextStyle(fontSize = 11.sp, color = style.muted))
@@ -175,7 +180,7 @@ private fun WidgetContent(data: WidgetSummary, opacity: Int) {
                 )
             }
 
-            Spacer(GlanceModifier.defaultWeight())
+            Spacer(if (tall) GlanceModifier.height(10.dp) else GlanceModifier.defaultWeight())
 
             Row(GlanceModifier.fillMaxWidth()) {
                 Column(GlanceModifier.defaultWeight()) {
@@ -190,14 +195,14 @@ private fun WidgetContent(data: WidgetSummary, opacity: Int) {
 
             if (tall) {
                 Spacer(GlanceModifier.height(8.dp))
-                TallSection(data, style, size.width.value - 24f)
+                TallSection(data, style, size.width.value - 24f, barsH = if (size.height >= XlCompactSize.height) 130f else 38f)
                 Spacer(GlanceModifier.defaultWeight())
             } else {
                 Spacer(GlanceModifier.defaultWeight())
             }
 
-            // En 250 dp de alto no cabe una línea más debajo de las barras.
-            if (!tall || size.height >= 300.dp) {
+            // Entre 250 y 380 dp de alto no cabe una línea más debajo de las barras.
+            if (!tall || size.height >= XlCompactSize.height) {
                 Text(
                     text = if (data.nextPayment != null) "Próximo pago: ${data.nextPayment}" else "Actualizado ${data.updatedAt}",
                     style = TextStyle(fontSize = 10.sp, color = style.muted),
@@ -210,15 +215,16 @@ private fun WidgetContent(data: WidgetSummary, opacity: Int) {
 
 /** Categorías con más gasto, resumen de los últimos 7 días y gráfica de barras diaria. */
 @Composable
-private fun TallSection(data: WidgetSummary, style: WidgetStyle, widthDp: Float) {
+private fun TallSection(data: WidgetSummary, style: WidgetStyle, widthDp: Float, barsH: Float) {
     val context = LocalContext.current
     val dark = isNight(context)
     val scale = min(context.resources.displayMetrics.density, 2f)
-    val barsH = 38f
-    val bars = remember(data.week, widthDp, dark) {
+    val bars = remember(data.week, widthDp, barsH, dark) {
         barsBitmap((widthDp * scale).toInt(), (barsH * scale).toInt(), data.week.daily, data.week.labels, GfxColors(dark), scale)
     }
 
+    // Columna propia: Glance admite como máximo 10 hijos por Column y el contenedor de fuera ya va lleno.
+    Column(GlanceModifier.fillMaxWidth()) {
     Text("Más gastado este mes", style = TextStyle(fontSize = 10.sp, fontWeight = FontWeight.Medium, color = style.muted), maxLines = 1)
     if (data.topCategories.isEmpty()) {
         Text("Aún no hay gastos este mes", style = TextStyle(fontSize = 11.sp, color = style.muted), maxLines = 1)
@@ -254,6 +260,7 @@ private fun TallSection(data: WidgetSummary, style: WidgetStyle, widthDp: Float)
         modifier = GlanceModifier.fillMaxWidth().height(barsH.dp),
         contentScale = ContentScale.FillBounds,
     )
+    }
 }
 
 /**

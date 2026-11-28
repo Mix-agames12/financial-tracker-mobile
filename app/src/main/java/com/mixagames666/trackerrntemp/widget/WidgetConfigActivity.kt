@@ -93,7 +93,7 @@ class WidgetConfigActivity : ComponentActivity() {
                 provider.endsWith("UpcomingPaymentReceiver") -> UpcomingPaymentWidget()
                 else -> SummaryWidget()
             }
-            runCatching { widget.update(this@WidgetConfigActivity, GlanceAppWidgetManager(this@WidgetConfigActivity).getGlanceIdBy(appWidgetId)) }
+            runCatching { refreshWidget(this@WidgetConfigActivity, widget, GlanceAppWidgetManager(this@WidgetConfigActivity).getGlanceIdBy(appWidgetId)) }
             setResult(Activity.RESULT_OK, Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId))
             finish()
         }
