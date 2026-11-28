@@ -16,6 +16,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -130,7 +131,10 @@ fun GroupedBarChart(
     BoxWithConstraints(modifier.fillMaxWidth().semantics { contentDescription = description }) {
         val total = maxOf(maxWidth, groupW * labels.size)
         val max = maxOf(income.maxOrNull() ?: 0.0, expense.maxOrNull() ?: 0.0).coerceAtLeast(1e-9)
-        Box(Modifier.horizontalScroll(rememberScrollState())) {
+        val scroll = rememberScrollState()
+        // Arranca en lo más reciente (a la derecha): los buckets viejos suelen estar vacíos.
+        LaunchedEffect(scroll.maxValue) { scroll.scrollTo(scroll.maxValue) }
+        Box(Modifier.horizontalScroll(scroll)) {
             Canvas(
                 Modifier.width(total).height(190.dp).pointerInput(labels, income, expense) {
                     detectTapGestures { p ->
