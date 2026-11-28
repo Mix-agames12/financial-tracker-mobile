@@ -33,7 +33,62 @@ data class AnalyticsData(
     val optCategories: List<String>,
     val optMethods: List<String>,
     val optIncomeSources: List<String>,
+    /** Gasto del período anterior equivalente (misma duración, justo antes); base de la variación del héroe. */
+    val prevSpent: Double = 0.0,
+    /** Días que abarca el período (para el promedio diario). */
+    val periodDays: Int = 1,
+    /** Gasto promedio por día de la semana (L..D) dentro del período, hasta hoy. */
+    val weekdayAvg: List<Double> = List(7) { 0.0 },
+    /** Top de establecimientos del período (nombre, monto); vacío si no hay ninguno registrado. */
+    val topEstablishments: List<Pair<String, Double>> = emptyList(),
+    /** Gasto del mes actual y su límite mensual (`monthlyGoal`, 0 = sin definir); independientes del período. */
+    val monthSpent: Double = 0.0,
+    val monthlyGoal: Double = 0.0,
 )
+
+/** Variación del gasto frente al período anterior (0.25 = +25 %); null si no hay base para comparar. */
+fun spendDelta(current: Double, previous: Double): Double? = if (previous > 0) (current - previous) / previous else null
+
+/** Tasa de ahorro = (ingresos - gastos) / ingresos; null sin ingresos. Puede ser negativa. */
+fun savingsRate(income: Double, spent: Double): Double? = if (income > 0) (income - spent) / income else null
+
+/** Gasto promedio por día de la semana (índice 0 = lunes) entre [from] y [to] inclusive. */
+fun weekdayAverages(expenses: List<Expense>, from: LocalDate, to: LocalDate): List<Double> {
+    if (to < from) return List(7) { 0.0 }
+    val sums = DoubleArray(7)
+    val counts = IntArray(7)
+    var d = from
+    while (d <= to) { counts[d.dayOfWeek.value - 1]++; d = d.plusDays(1) }
+    val a = toLocalDateStr(from)
+    val b = toLocalDateStr(to)
+    expenses.forEach { e ->
+        if (e.date in a..b) runCatching { sums[LocalDate.parse(e.date).dayOfWeek.value - 1] += e.amount }
+    }
+    return List(7) { if (counts[it] > 0) sums[it] / counts[it] else 0.0 }
+}
+
+/** Día más caro (índice 0 = lunes) y cuánto supera al promedio de los 7 días (0.4 = +40 %); null si no hay gasto. */
+fun weekdayInsight(avgs: List<Double>): Pair<Int, Double>? {
+    val mean = avgs.average()
+    if (avgs.isEmpty() || mean <= 0) return null
+    val i = avgs.indices.maxByOrNull { avgs[it] } ?: return null
+    return i to (avgs[i] / mean - 1)
+}
+
+/** Top [n] establecimientos por monto entre [from] y [to] (fechas ISO); ignora los gastos sin establecimiento. */
+fun topEstablishments(expenses: List<Expense>, from: String, to: String, n: Int = 5): List<Pair<String, Double>> =
+    expenses.filter { it.date in from..to && !it.establishment.isNullOrBlank() }
+        .groupBy { it.establishment!!.trim() }
+        .map { (k, v) -> k to v.sumOf { it.amount } }
+        .sortedByDescending { it.second }
+        .take(n)
+
+/** Deja las [n] porciones mayores y agrupa el resto en «Otros». */
+fun topWithOthers(slices: List<PieSlice>, n: Int = 5): List<PieSlice> {
+    val sorted = slices.sortedByDescending { it.population }
+    if (sorted.size <= n) return sorted
+    return sorted.take(n) + PieSlice("Otros", sorted.drop(n).sumOf { it.population }, "#64748b")
+}
 
 /** Paleta de gráficos de Análisis para categorías/métodos sin color propio. */
 val ANALYTICS_COLORS = listOf("#f43f5e", "#3b82f6", "#10b981", "#f59e0b", "#8b5cf6", "#06b6d4", "#ec4899", "#64748b")
@@ -47,6 +102,7 @@ fun computeAnalytics(
     accountNames: Set<String>,
     categories: List<Category>,
     today: LocalDate = Time.today(),
+    monthlyGoal: Double = 0.0,
 ): AnalyticsData {
     val year = today.year
     val month = today.monthValue
@@ -56,6 +112,8 @@ fun computeAnalytics(
     val incData = mutableListOf<Double>()
     var tSpent = 0.0
     var tIncome = 0.0
+    var rangeStart = today
+    var rangeEnd = today
 
     fun sumExpenses(from: String, to: String) =
         allExpenses.filter { it.date >= from && it.date <= to }.fold(0.0) { s, e -> s + e.amount }
@@ -65,6 +123,7 @@ fun computeAnalytics(
 
     when (period) {
         AnalyticsPeriod.DAILY -> for (i in 29 downTo 0) {
+            if (i == 29) rangeStart = today.minusDays(29)
             val d = today.minusDays(i.toLong())
             val dateStr = toLocalDateStr(d)
             labels.add("${d.dayOfMonth}/${d.monthValue}")
@@ -78,6 +137,8 @@ fun computeAnalytics(
             // setDate(getDate() - (i * 7) - getDay() + 1): en domingo la "semana" empieza mañana
             val weekStart = today.plusDays((-(i * 7) - today.jsDayOfWeek() + 1).toLong())
             val weekEnd = weekStart.plusDays(6)
+            if (i == 11) rangeStart = weekStart
+            if (i == 0) rangeEnd = weekEnd
             val startStr = toLocalDateStr(weekStart)
             val endStr = toLocalDateStr(weekEnd)
             labels.add("S${getWeekNumber(weekStart)}")
@@ -95,12 +156,20 @@ fun computeAnalytics(
             val mm = m.toString().padStart(2, '0')
             val start = "$y-$mm-01"
             val end = "$y-$mm-${daysInMonthOf(y, m).toString().padStart(2, '0')}"
+            if (i == 11) rangeStart = LocalDate.parse(start)
+            if (i == 0) rangeEnd = LocalDate.parse(end)
             val monthExp = sumExpenses(start, end)
             val monthInc = sumIncomes(start, end)
             expData.add(monthExp); incData.add(monthInc)
             tSpent += monthExp; tIncome += monthInc
         }
     }
+
+    val periodDays = (rangeEnd.toEpochDay() - rangeStart.toEpochDay() + 1).toInt()
+    val prevSpent = sumExpenses(toLocalDateStr(rangeStart.minusDays(periodDays.toLong())), toLocalDateStr(rangeStart.minusDays(1)))
+    val monthPrefix = "${today.year}-${today.monthValue.toString().padStart(2, '0')}"
+    val monthSpent = allExpenses.filter { it.date.startsWith(monthPrefix) }.fold(0.0) { s, e -> s + e.amount }
+    val statsEnd = if (rangeEnd > today) today else rangeEnd
 
     val byCategory = LinkedHashMap<String, Double>()
     allExpenses.forEach { e ->
@@ -153,6 +222,12 @@ fun computeAnalytics(
         optCategories = byCategory.keys.toList(),
         optMethods = byMethod.keys.toList(),
         optIncomeSources = byIncomeSource.keys.toList(),
+        prevSpent = prevSpent,
+        periodDays = periodDays,
+        weekdayAvg = weekdayAverages(allExpenses, rangeStart, statsEnd),
+        topEstablishments = topEstablishments(allExpenses, toLocalDateStr(rangeStart), toLocalDateStr(statsEnd)),
+        monthSpent = monthSpent,
+        monthlyGoal = monthlyGoal,
     )
 }
 
@@ -162,7 +237,7 @@ class AnalyticsLoader(private val repos: Repos) {
         val allIncomes = repos.income.getAll()
         val allAccounts = repos.accounts.getAll()
         val allCategories = repos.categories.getAll()
-        return computeAnalytics(period, allExpenses, allIncomes, allAccounts.map { it.name }.toSet(), allCategories, today)
+        return computeAnalytics(period, allExpenses, allIncomes, allAccounts.map { it.name }.toSet(), allCategories, today, repos.settings.get().monthlyGoal)
     }
 }
 
