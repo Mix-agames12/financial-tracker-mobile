@@ -9,9 +9,12 @@ import com.mixagames666.trackerrntemp.domain.DashboardData
 import com.mixagames666.trackerrntemp.domain.SalaryPrompt
 import com.mixagames666.trackerrntemp.util.Time
 import com.mixagames666.trackerrntemp.util.getToday
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 
 /** Estado y acciones de DashboardScreen (loadData, handleAcceptSalary, handlePostponeSalary…). */
@@ -27,6 +30,17 @@ class DashboardViewModel(private val container: AppContainer) : ViewModel() {
 
     private val _state = MutableStateFlow(UiState())
     val state: StateFlow<UiState> = _state.asStateFlow()
+
+    init {
+        // Cualquier escritura (ingreso, gasto, préstamo, importación…) recarga el inicio aunque la pantalla
+        // ya esté abierta; el retardo agrupa ráfagas de escrituras en una sola carga.
+        viewModelScope.launch {
+            container.store.changes.drop(1).collectLatest {
+                delay(150)
+                loadData()
+            }
+        }
+    }
 
     fun load() {
         viewModelScope.launch { loadData() }

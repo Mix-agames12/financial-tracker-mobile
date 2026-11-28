@@ -2,6 +2,10 @@ package com.mixagames666.trackerrntemp.data
 
 import android.util.Log
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -17,6 +21,11 @@ import java.util.concurrent.ConcurrentHashMap
  */
 class JsonStore(private val directory: File) {
     private val locks = ConcurrentHashMap<String, Mutex>()
+
+    private val _changes = MutableStateFlow(0L)
+
+    /** Sube con cada escritura: las pantallas que muestran totales (Inicio) recargan al cambiar. */
+    val changes: StateFlow<Long> = _changes.asStateFlow()
 
     fun lockFor(store: String): Mutex = locks.getOrPut(store) { Mutex() }
 
@@ -40,6 +49,7 @@ class JsonStore(private val directory: File) {
                 temp.delete()
             }
         }
+        _changes.update { it + 1 }
     }
 
     /** Arreglo JSON crudo de la colección (vacío si falta o está corrupto). */
