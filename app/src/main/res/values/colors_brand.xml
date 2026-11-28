@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Fondo del splash nativo: el mismo índigo del overlay animado de Compose (AppRoot) para que la transición sea continua. -->
+    <color name="brand_splash_background">#312E81</color>
+</resources>

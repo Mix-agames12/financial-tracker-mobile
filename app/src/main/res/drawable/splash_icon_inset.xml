@@ -2,4 +2,4 @@
 <!-- El ícono del splash de Android 12+ se recorta a un círculo: se deja margen para que no se corte. -->
 <inset xmlns:android="http://schemas.android.com/apk/res/android"
     android:drawable="@drawable/splash_icon"
-    android:inset="17%" />
+    android:inset="10%" />
