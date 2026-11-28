@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Próximos pagos: 3x2 por defecto; lo refresca DataSync (y el sistema cada 30 min, para el cambio de día). -->
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:configure="com.mixagames666.trackerrntemp.widget.WidgetConfigActivity"
     android:description="@string/widget_upcoming_description"
     android:initialLayout="@layout/glance_default_loading_layout"
     android:minWidth="180dp"
@@ -12,4 +13,5 @@
     android:targetCellWidth="3"
     android:targetCellHeight="2"
     android:updatePeriodMillis="1800000"
-    android:widgetCategory="home_screen" />
+    android:widgetCategory="home_screen"
+    android:widgetFeatures="reconfigurable|configuration_optional" />

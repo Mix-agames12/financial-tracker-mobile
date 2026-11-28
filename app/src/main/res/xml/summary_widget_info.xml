@@ -1,15 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Widget "Resumen financiero": 4x2 por defecto, se puede reducir a 3x2 (el contenido se adapta). -->
+<!-- Widget "Resumen financiero": 4x2 por defecto, se puede reducir a 3x2 o estirar en alto (categorías y últimos 7 días). -->
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:configure="com.mixagames666.trackerrntemp.widget.WidgetConfigActivity"
     android:description="@string/widget_description"
     android:initialLayout="@layout/glance_default_loading_layout"
     android:minWidth="250dp"
     android:minHeight="110dp"
     android:minResizeWidth="180dp"
+    android:maxResizeHeight="420dp"
     android:minResizeHeight="110dp"
     android:previewLayout="@layout/widget_preview_summary"
     android:resizeMode="horizontal|vertical"
     android:targetCellWidth="4"
     android:targetCellHeight="2"
     android:updatePeriodMillis="1800000"
-    android:widgetCategory="home_screen" />
+    android:widgetCategory="home_screen"
+    android:widgetFeatures="reconfigurable|configuration_optional" />

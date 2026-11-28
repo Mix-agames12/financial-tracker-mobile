@@ -1,6 +1,7 @@
 package com.mixagames666.trackerrntemp
 
 import android.app.Application
+import com.mixagames666.trackerrntemp.widget.MetricWidget
 import com.mixagames666.trackerrntemp.widget.SummaryWidget
 import com.mixagames666.trackerrntemp.widget.UpcomingPaymentWidget
 
@@ -19,5 +20,6 @@ class TrackerApp : Application() {
         container.dataSync.register("alerta de presupuesto") { container.notifications.checkBudgetAlert() }
         container.dataSync.register("widget") { SummaryWidget.updateIfPresent(this@TrackerApp) }
         container.dataSync.register("widget de próximos pagos") { UpcomingPaymentWidget.updateIfPresent(this@TrackerApp) }
+        container.dataSync.register("widget de métrica") { MetricWidget.updateIfPresent(this@TrackerApp) }
     }
 }
