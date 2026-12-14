@@ -116,6 +116,28 @@ data class Loan(
     override fun stamped(id: String, createdAt: String) = copy(id = id, createdAt = createdAt)
 }
 
+/**
+ * Dinero que otros le deben al usuario (registro de cobro): un préstamo hecho a alguien, pactado en cuotas
+ * mensuales, o una cuenta grande dividida entre varias personas (cena, compra a medias).
+ */
+@Serializable
+data class Receivable(
+    override val id: String = "",
+    val person: String = "",
+    val detail: String = "",
+    val mode: String = "installments", // 'installments' | 'split'
+    val totalAmount: Double = 0.0, // en 'split', la cuenta completa que pagó el usuario
+    val people: Int = 2, // 'split': personas entre las que se dividió (incluido el usuario)
+    val installments: Int = 1, // cuotas mensuales pactadas (1 = un solo pago)
+    val collectedInstallments: Int = 0,
+    val collectedAmount: Double = 0.0,
+    val nextDueDate: String? = null, // 'YYYY-MM-DD' pactada para el próximo cobro
+    val status: String? = null, // 'active' | 'collected'
+    override val createdAt: String? = null,
+) : Stored<Receivable> {
+    override fun stamped(id: String, createdAt: String) = copy(id = id, createdAt = createdAt)
+}
+
 @Serializable
 data class Investment(
     override val id: String = "",

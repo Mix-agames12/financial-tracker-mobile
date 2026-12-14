@@ -19,8 +19,10 @@ class Backup(private val store: JsonStore) {
     /** Documento del backup: una clave por colección + `_exportDate`. */
     suspend fun exportAllData(): JsonObject {
         val arrays = ALL_STORES.associateWith { store.readRaw(it) }
+        val native = NATIVE_STORES.associateWith { store.readRaw(it) }.filterValues { it.isNotEmpty() }
         return buildJsonObject {
             ALL_STORES.forEach { put(it, arrays.getValue(it)) }
+            native.forEach { (name, array) -> put(name, array) }
             put("_exportDate", JsonPrimitive(Time.isoNow()))
         }
     }
@@ -30,7 +32,7 @@ class Backup(private val store: JsonStore) {
 
     /** Sólo se sustituyen las colecciones presentes en el archivo que son arreglos. */
     suspend fun importAllData(data: JsonObject) {
-        for (name in ALL_STORES) {
+        for (name in ALL_STORES + NATIVE_STORES) {
             val value: JsonElement? = data[name]
             if (value is JsonArray) {
                 store.lockFor(name).withLock { store.writeRaw(name, value) }
@@ -40,14 +42,14 @@ class Backup(private val store: JsonStore) {
 
     /** Vacía todas las colecciones menos los ajustes. */
     suspend fun clearAllData() {
-        for (name in ALL_STORES) {
+        for (name in ALL_STORES + NATIVE_STORES) {
             if (name == "settings") continue // keep settings
             store.lockFor(name).withLock { store.writeText(name, "[]") }
         }
     }
 
     suspend fun hasAnyData(): Boolean {
-        for (name in ALL_STORES) {
+        for (name in ALL_STORES + NATIVE_STORES) {
             if (name == "settings" || name == "categories") continue
             if (store.readRaw(name).isNotEmpty()) return true
         }

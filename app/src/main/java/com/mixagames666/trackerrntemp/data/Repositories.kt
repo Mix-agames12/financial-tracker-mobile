@@ -161,6 +161,14 @@ class InvestmentRepo(private val col: StoreCollection<Investment>) {
     suspend fun delete(id: String) = col.delete(id)
 }
 
+class ReceivableRepo(private val col: StoreCollection<Receivable>) {
+    suspend fun getAll() = col.getAll()
+    suspend fun get(id: String) = col.get(id)
+    suspend fun add(data: Receivable) = col.add(data)
+    suspend fun update(data: Receivable) = col.update(data)
+    suspend fun delete(id: String) = col.delete(id)
+}
+
 val DEFAULT_EXPENSE_CATEGORIES: List<Category> = listOf(
     Category(name = "Alimentación", icon = "restaurant", color = "#f59e0b", type = "expense"),
     Category(name = "Transporte", icon = "car", color = "#3b82f6", type = "expense"),
@@ -244,6 +252,9 @@ val ALL_STORES = listOf(
     "salary", "expenses", "income", "loans", "creditCards", "reminders", "accounts", "categories", "investments", "settings",
 )
 
+/** Colecciones que sólo existen en la versión nativa: el backup las lleva sólo si tienen datos (así sigue igual al original). */
+val NATIVE_STORES = listOf("receivables")
+
 /** Todos los repositorios de la app sobre un mismo almacén. */
 class Repos(val store: JsonStore) {
     val salary = SalaryRepo(StoreCollection(store, "salary", Salary.serializer()))
@@ -254,5 +265,6 @@ class Repos(val store: JsonStore) {
     val accounts = AccountRepo(StoreCollection(store, "accounts", Account.serializer()))
     val categories = CategoryRepo(StoreCollection(store, "categories", Category.serializer()))
     val investments = InvestmentRepo(StoreCollection(store, "investments", Investment.serializer()))
+    val receivables = ReceivableRepo(StoreCollection(store, "receivables", Receivable.serializer()))
     val settings = SettingsRepo(StoreCollection(store, "settings", Settings.serializer()))
 }

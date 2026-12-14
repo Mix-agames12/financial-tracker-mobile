@@ -283,6 +283,7 @@ fun LoansScreen(container: AppContainer) {
                             )
                         }
                     }
+                    ReceivablesSection(container, ui.accounts)
                 }
             }
         }
