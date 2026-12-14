@@ -1,6 +1,7 @@
 package com.mixagames666.trackerrntemp.ui.components
 
 import android.content.Context
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Text
@@ -9,6 +10,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.PlatformTextStyle
@@ -49,6 +53,7 @@ object Ionicons {
 /** `<Ionicons name=… size=… color=… />` */
 @Composable
 fun Ionicon(name: String, size: Int, color: Color, modifier: Modifier = Modifier) {
+    SketchIcons.get(name)?.let { SketchIcon(it, size, color, modifier); return }
     val context = LocalContext.current
     val glyph = remember(name) { Ionicons.glyph(context, name) } ?: return
     IconGlyph(glyph, Ionicons.fontFamily, size, color, modifier)
@@ -59,7 +64,17 @@ private val MdiPiggyFont = FontFamily(Font(R.font.mdi_piggy_bank))
 /** `<MaterialCommunityIcons name="piggy-bank" />` (la fuente sólo contiene ese glifo). */
 @Composable
 fun MdiPiggyBank(size: Int, color: Color, modifier: Modifier = Modifier) {
+    SketchIcons.get("piggy-bank")?.let { SketchIcon(it, size, color, modifier); return }
     IconGlyph(String(Character.toChars(0xF1007)), MdiPiggyFont, size, color, modifier)
+}
+
+@Composable
+private fun SketchIcon(vector: ImageVector, size: Int, color: Color, modifier: Modifier) {
+    // Decorativo, igual que IconGlyph: el nombre accesible lo pone el contenedor.
+    Image(
+        painter = rememberVectorPainter(vector), contentDescription = null,
+        colorFilter = ColorFilter.tint(color), modifier = modifier.size(size.dp).clearAndSetSemantics { },
+    )
 }
 
 @Composable

@@ -365,7 +365,7 @@ fun SettingsScreen(container: AppContainer) {
     // ---- Modals ----
     BottomSheet(visible = isNameSheetOpen, onClose = { isNameSheetOpen = false }, title = "Nombre de la app") {
         AppTextField(
-            label = "Nombre (máx. 30 caracteres)", placeholder = "Ej. Mi Dinero", value = tempName,
+            label = "Nombre (máx. 30 caracteres)", placeholder = "Ej. Financial Tracker", value = tempName,
             onValueChange = {
                 tempName = it
                 nameError = null

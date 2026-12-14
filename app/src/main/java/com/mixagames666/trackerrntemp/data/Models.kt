@@ -170,7 +170,7 @@ data class TaxesConfig(
 @Serializable
 data class Settings(
     override val id: String = "default",
-    val appName: String = "Mi Dinero",
+    val appName: String = "Financial Tracker",
     val monthlyGoal: Double = 0.0,
     val theme: String = "dark", // 'light' | 'dark' | 'system'
     val salaryPromptPostponedUntil: Long? = null,

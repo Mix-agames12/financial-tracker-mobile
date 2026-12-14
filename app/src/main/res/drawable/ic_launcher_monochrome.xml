@@ -1,12 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Moneda con flecha ascendente (ahorro). Disco de 54 dp dentro de la zona segura (66 dp) de 108 dp; la flecha es un hueco. -->
+<!-- Moneda con flecha ascendente (ahorro) a mano: tinta blanca + mancha esmeralda desplazada. Todo dentro de la zona segura (66 dp). -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
     <path
-        android:fillColor="#FFFFFFFF"
-        android:fillType="evenOdd"
-        android:pathData="M27,54a27,27 0 1,0 54,0a27,27 0 1,0 -54,0ZM54,39L65,51L57,51L57,69L51,69L51,51L43,51Z" />
+        android:pathData="M64,72C57,77 47,77 39,71C31,65 30,52 38,43C46,35 60,34 68,41C74,46 76,54 74,60C72.5,65 69,69 65.5,71.5M49,65C49.5,58 48.5,51 49,43M39.5,52C43,49 46,46 49,43C52,46 56,49 59.5,52M69,31L73,26M75,38L81,36M60,28L60.5,22"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="4.5"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
 </vector>

@@ -135,7 +135,7 @@ class DashboardLoader(private val repos: Repos, private val aggregates: Aggregat
         }
 
         return DashboardData(
-            appName = settings.appName.ifEmpty { "Mi Dinero" },
+            appName = settings.appName.ifEmpty { "Financial Tracker" },
             balance = balance,
             monthly = monthly,
             debt = debt,

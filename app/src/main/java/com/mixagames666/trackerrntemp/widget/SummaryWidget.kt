@@ -83,7 +83,7 @@ suspend fun loadWidgetSummary(app: TrackerApp): WidgetSummary {
     val week = weekStats(expenses, now.toLocalDate())
 
     return WidgetSummary(
-        appName = settings.appName.ifEmpty { "Mi Dinero" },
+        appName = settings.appName.ifEmpty { "Financial Tracker" },
         monthLabel = "${getMonthName(now.monthValue)} ${now.year}",
         balance = formatCurrency(totals.balance),
         isNegative = totals.balance < 0,

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Igual que el nombre de app.json; es un cambio de una línea antes de publicar. -->
-    <string name="app_name">tracker-rn-temp</string>
+    <!-- Nombre del launcher; el que se ve dentro de la app es un ajuste del usuario (por defecto el mismo). -->
+    <string name="app_name">Financial Tracker</string>
 
     <!-- Canal de notificaciones (useNotifications.ts) -->
     <string name="notification_channel_name">Recordatorios y alertas</string>
@@ -27,7 +27,7 @@
     <string name="widget_preview_metric_label">del límite mensual</string>
 
     <!-- Datos de ejemplo de las vistas previas del selector de widgets -->
-    <string name="widget_preview_app">Mi Dinero</string>
+    <string name="widget_preview_app">Financial Tracker</string>
     <string name="widget_preview_balance_label">Balance total</string>
     <string name="widget_preview_balance">$2,450.00</string>
     <string name="widget_preview_income">$3,200.00</string>

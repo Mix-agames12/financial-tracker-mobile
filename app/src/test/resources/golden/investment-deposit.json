@@ -48,7 +48,7 @@
     "settings": [
       {
         "id": "default",
-        "appName": "Mi Dinero",
+        "appName": "Financial Tracker",
         "monthlyGoal": 0,
         "theme": "dark",
         "currency": "USD",
@@ -289,7 +289,7 @@
     "settings": [
       {
         "id": "default",
-        "appName": "Mi Dinero",
+        "appName": "Financial Tracker",
         "monthlyGoal": 0,
         "theme": "dark",
         "currency": "USD",

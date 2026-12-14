@@ -153,7 +153,7 @@ fun DashboardScreen(container: AppContainer, onOpenSettings: () -> Unit) {
             ) {
                 Text("Bienvenido de vuelta", fontSize = 14.sp, color = colors.onSurfaceVariant)
                 Text(
-                    text = data?.appName ?: "Mi Dinero",
+                    text = data?.appName ?: "Financial Tracker",
                     fontSize = 24.sp,
                     fontWeight = FontWeight.Bold,
                     color = colors.onSurface,
@@ -219,7 +219,7 @@ fun DashboardScreen(container: AppContainer, onOpenSettings: () -> Unit) {
 
         WelcomeSheet(
             visible = ui.showWelcome && !ui.isLoading,
-            appName = data?.appName ?: "Mi Dinero",
+            appName = data?.appName ?: "Financial Tracker",
             repos = container.repos,
             onDone = { vm.welcomeDone() },
         )

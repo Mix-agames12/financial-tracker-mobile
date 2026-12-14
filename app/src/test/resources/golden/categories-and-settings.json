@@ -34,7 +34,7 @@
       "args": {},
       "result": {
         "id": "default",
-        "appName": "Mi Dinero",
+        "appName": "Financial Tracker",
         "monthlyGoal": 0,
         "theme": "dark"
       }
@@ -96,7 +96,7 @@
       "args": {},
       "result": {
         "id": "gen-10",
-        "appName": "Mi Dinero",
+        "appName": "Financial Tracker",
         "monthlyGoal": 0,
         "theme": "dark",
         "currency": "EUR",
