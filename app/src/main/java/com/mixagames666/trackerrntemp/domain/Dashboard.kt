@@ -66,6 +66,7 @@ data class DashboardData(
     val upcoming: List<UpcomingPayment>,
     val needsWelcome: Boolean,
     val salaryPrompt: SalaryPrompt?,
+    val monthlyRecap: MonthlyRecap? = null, // experimental: resumen de fin de mes pendiente de mostrar
 )
 
 class DashboardLoader(private val repos: Repos, private val aggregates: Aggregates) {
@@ -146,6 +147,7 @@ class DashboardLoader(private val repos: Repos, private val aggregates: Aggregat
             upcoming = upcoming,
             needsWelcome = needsWelcome,
             salaryPrompt = salaryPrompt,
+            monthlyRecap = if (needsWelcome) null else dueRecapMonth(settings, now.toLocalDate())?.let { loadMonthlyRecap(repos, it) }?.takeUnless { it.isEmpty },
         )
     }
 }

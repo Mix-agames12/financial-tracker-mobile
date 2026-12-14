@@ -204,6 +204,8 @@ data class Settings(
     val currencyLocale: String? = null, // p. ej. 'es-EC'
     val onboardingCompleted: Boolean? = null,
     val lastBudgetAlert: String? = null, // 'YYYY-MM:near' | 'YYYY-MM:over'
+    val experimentalMonthlySummary: Boolean? = null, // función experimental: resumen al cerrar cada mes
+    val lastMonthlySummary: String? = null, // 'YYYY-MM' del último resumen mostrado
     override val createdAt: String? = null,
 ) : Stored<Settings> {
     override fun stamped(id: String, createdAt: String) = copy(id = id, createdAt = createdAt)

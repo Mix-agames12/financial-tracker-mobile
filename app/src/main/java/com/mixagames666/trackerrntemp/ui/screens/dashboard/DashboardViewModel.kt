@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import com.mixagames666.trackerrntemp.AppContainer
 import com.mixagames666.trackerrntemp.data.Income
 import com.mixagames666.trackerrntemp.domain.DashboardData
+import com.mixagames666.trackerrntemp.domain.MonthlyRecap
 import com.mixagames666.trackerrntemp.domain.SalaryPrompt
 import com.mixagames666.trackerrntemp.util.Time
 import com.mixagames666.trackerrntemp.util.getToday
@@ -26,6 +27,7 @@ class DashboardViewModel(private val container: AppContainer) : ViewModel() {
         val data: DashboardData? = null,
         val salaryPrompt: SalaryPrompt? = null,
         val showWelcome: Boolean = false,
+        val recap: MonthlyRecap? = null,
     )
 
     private val _state = MutableStateFlow(UiState())
@@ -54,6 +56,7 @@ class DashboardViewModel(private val container: AppContainer) : ViewModel() {
                 showWelcome = data.needsWelcome,
                 // Como en el original, un aviso ya abierto sólo se quita al responderlo.
                 salaryPrompt = data.salaryPrompt ?: _state.value.salaryPrompt,
+                recap = data.monthlyRecap,
             )
         } catch (e: Exception) {
             Log.e("DashboardViewModel", "No se pudo cargar el inicio", e)
@@ -100,6 +103,15 @@ class DashboardViewModel(private val container: AppContainer) : ViewModel() {
         _state.value = _state.value.copy(salaryPrompt = null)
         viewModelScope.launch {
             container.repos.settings.save { it.copy(salaryPromptPostponedUntil = Time.nowMillis() + 24 * 60 * 60 * 1000) }
+        }
+    }
+
+    /** Cierra el resumen de fin de mes: no vuelve a salir hasta el mes siguiente. */
+    fun dismissRecap() {
+        val month = _state.value.recap?.month ?: return
+        viewModelScope.launch {
+            container.repos.settings.save { it.copy(lastMonthlySummary = month.toString()) }
+            _state.value = _state.value.copy(recap = null)
         }
     }
 

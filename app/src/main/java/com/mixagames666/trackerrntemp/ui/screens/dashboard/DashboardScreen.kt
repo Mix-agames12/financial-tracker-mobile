@@ -61,6 +61,7 @@ import com.mixagames666.trackerrntemp.ui.components.Ionicon
 import com.mixagames666.trackerrntemp.ui.components.MdiPiggyBank
 import com.mixagames666.trackerrntemp.ui.components.ProgressVariant
 import com.mixagames666.trackerrntemp.ui.components.WelcomeSheet
+import com.mixagames666.trackerrntemp.ui.components.MonthlyRecapSheet
 import com.mixagames666.trackerrntemp.ui.components.touchableOpacity
 import com.mixagames666.trackerrntemp.ui.screens.appViewModel
 import com.mixagames666.trackerrntemp.ui.theme.AppTheme
@@ -218,6 +219,9 @@ fun DashboardScreen(container: AppContainer, onOpenSettings: () -> Unit) {
                 }
             }
         }
+
+        // Experimental: resumen de fin de mes (se activa en Configuración); nunca encima de otro aviso.
+        MonthlyRecapSheet(recap = ui.recap?.takeIf { ui.salaryPrompt == null && !ui.showWelcome }, onClose = { vm.dismissRecap() })
 
         WelcomeSheet(
             visible = ui.showWelcome && !ui.isLoading,

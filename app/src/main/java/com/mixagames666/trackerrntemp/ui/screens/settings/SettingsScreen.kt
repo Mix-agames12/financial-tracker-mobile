@@ -62,6 +62,11 @@ import com.mixagames666.trackerrntemp.ui.components.BottomSheet
 import com.mixagames666.trackerrntemp.ui.components.ButtonVariant
 import com.mixagames666.trackerrntemp.ui.components.Chip
 import com.mixagames666.trackerrntemp.ui.components.ChipFlow
+import com.mixagames666.trackerrntemp.ui.components.MonthlyRecapSheet
+import com.mixagames666.trackerrntemp.domain.MonthlyRecap
+import com.mixagames666.trackerrntemp.domain.loadMonthlyRecap
+import java.time.YearMonth
+import com.mixagames666.trackerrntemp.util.Time
 import com.mixagames666.trackerrntemp.ui.components.CurrencyPicker
 import com.mixagames666.trackerrntemp.ui.components.FieldKeyboard
 import com.mixagames666.trackerrntemp.ui.components.FormColumn
@@ -137,6 +142,9 @@ fun SettingsScreen(container: AppContainer) {
     var reportType by remember { mutableStateOf(ReportType.ALL) }
     var reportPeriod by remember { mutableStateOf(ReportPeriod.THIS_MONTH) }
     var isGeneratingReport by remember { mutableStateOf(false) }
+
+    // Experimental
+    var recapPreview by remember { mutableStateOf<MonthlyRecap?>(null) }
 
     // Moneda y colores de categorías
     var isCurrencySheetOpen by remember { mutableStateOf(false) }
@@ -317,6 +325,29 @@ fun SettingsScreen(container: AppContainer) {
             )
         }
 
+        // EXPERIMENTAL: funciones aún en prueba, ocultas hasta que el usuario las activa.
+        Section("EXPERIMENTAL") {
+            val recapOn = settings.experimentalMonthlySummary == true
+            Box(Modifier.semantics { stateDescription = if (recapOn) "Activado" else "Desactivado" }) {
+                SettingsRow(
+                    icon = "flask", iconBackground = colors.tertiaryContainer, iconColor = colors.tertiary,
+                    title = "Resumen de fin de mes",
+                    subtitle = "Al cerrar cada mes: ingresos, gastos, top categorías y pagos de deudas. Puedes guardarlo como imagen.",
+                    onClick = { scope.launch { settings = repos.settings.save { it.copy(experimentalMonthlySummary = !recapOn) } } },
+                    trailing = { Ionicon(if (recapOn) "toggle" else "toggle-outline", 32, if (recapOn) colors.primaryText else colors.onSurfaceVariant) },
+                    last = !recapOn,
+                )
+            }
+            if (recapOn) {
+                SettingsRow(
+                    icon = "calendar", iconBackground = colors.tertiaryContainer, iconColor = colors.tertiary,
+                    title = "Ver resumen del mes anterior", subtitle = null,
+                    onClick = { scope.launch { recapPreview = loadMonthlyRecap(repos, YearMonth.from(Time.today()).minusMonths(1)) } },
+                    chevron = true, last = true,
+                )
+            }
+        }
+
         // DATA
         Section("DATOS") {
             SettingsRow(
@@ -439,6 +470,8 @@ fun SettingsScreen(container: AppContainer) {
             })
         }
     }
+
+    MonthlyRecapSheet(recap = recapPreview, onClose = { recapPreview = null })
 
     BottomSheet(visible = isTaxesSheetOpen, onClose = { isTaxesSheetOpen = false }, title = "Motor de Impuestos") {
         Column {
