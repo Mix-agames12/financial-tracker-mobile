@@ -99,7 +99,7 @@ private enum class GoalStatus { Success, Warning, Danger }
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
-fun DashboardScreen(container: AppContainer, onOpenSettings: () -> Unit) {
+fun DashboardScreen(container: AppContainer, onOpenSettings: () -> Unit, onOpenProjection: () -> Unit = {}) {
     val colors = AppTheme.colors
     val vm = appViewModel(container) { DashboardViewModel(it) }
     val ui by vm.state.collectAsState()
@@ -438,6 +438,52 @@ fun DashboardScreen(container: AppContainer, onOpenSettings: () -> Unit) {
                         }
                         if (goalStatus == GoalStatus.Warning && monthlyGoal > 0) {
                             AlertBox(colors.tertiaryContainer, "warning", colors.tertiaryDark, colors.onTertiaryContainer, "Estás muy cerca de tu límite de gastos mensual.")
+                        }
+                    }
+
+                    // Proyección del mes siguiente (abre la pantalla completa)
+                    val next = data.nextMonthProjection
+                    AppCard(modifier = Modifier.touchableOpacity(onClickLabel = "Ver proyección", onClick = onOpenProjection)) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            Column(Modifier.weight(1f)) {
+                                Text(
+                                    "Proyección · ${getMonthName(now.plusMonths(1).monthValue)}",
+                                    fontSize = 14.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = colors.onSurface,
+                                )
+                                if (next == null || !data.projectionHasIncome) {
+                                    Text(
+                                        "Configura tu ingreso para estimar tu ahorro",
+                                        fontSize = 13.sp,
+                                        color = colors.onSurfaceVariant,
+                                        modifier = Modifier.padding(top = 4.dp),
+                                    )
+                                } else {
+                                    val deficit = next.isDeficit
+                                    Row(
+                                        Modifier.padding(top = 4.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                    ) {
+                                        if (deficit) Ionicon("warning", 16, colors.errorText)
+                                        Text(
+                                            text = if (deficit) "Déficit estimado ${formatCurrency(next.deficit)}" else formatCurrency(next.savings),
+                                            fontSize = 20.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            color = if (deficit) colors.errorText else colors.successText,
+                                            style = MoneyStyle,
+                                        )
+                                    }
+                                    Text(
+                                        "Ingresos ${formatCurrency(next.income)} · Gastos ${formatCurrency(next.expenses)}",
+                                        fontSize = 12.sp,
+                                        color = colors.onSurfaceVariant,
+                                        modifier = Modifier.padding(top = 2.dp),
+                                    )
+                                }
+                            }
+                            Ionicon("chevron-forward", 18, colors.onSurfaceVariant)
                         }
                     }
 

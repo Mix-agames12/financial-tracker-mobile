@@ -37,7 +37,7 @@ data class Expense(
     val deferredMonths: Int? = null,
     val monthlyQuota: Double? = null,
     val isRecurring: Boolean? = null,
-    val recurringFrequency: String? = null, // 'monthly' | 'specific' | 'yearly'
+    val recurringFrequency: String? = null, // 'weekly' | 'biweekly' | 'monthly' | 'specific' | 'bimonthly' | 'yearly'
     val recurringDay: Int? = null,
     val recurringMonth: Int? = null, // 1-12, sólo en recurrentes anuales
     val parentExpenseId: String? = null, // cargo de impuestos/comisiones → id de la compra que lo originó
@@ -51,6 +51,7 @@ data class Expense(
     val totalCharge: Double? = null,
     val establishment: String? = null, // comercio o proveedor (supermercado, clínica…)
     val reminderDays: List<Int>? = null, // días antes del vencimiento en que se avisa (null = por defecto)
+    val isExtraordinary: Boolean? = null, // puntual (laptop, emergencia): fuera de las proyecciones
     override val createdAt: String? = null,
 ) : Stored<Expense> {
     override fun stamped(id: String, createdAt: String) = copy(id = id, createdAt = createdAt)
@@ -141,6 +142,21 @@ data class Receivable(
     override fun stamped(id: String, createdAt: String) = copy(id = id, createdAt = createdAt)
 }
 
+/** Lo que la proyección estimó para un mes (se guarda al empezar el mes) para compararlo con lo real al cerrarlo. */
+@Serializable
+data class ProjectionSnapshot(
+    override val id: String = "",
+    val month: String = "", // 'YYYY-MM'
+    val takenOn: String = "", // 'YYYY-MM-DD'
+    val income: Double = 0.0,
+    val expenses: Double = 0.0,
+    val savings: Double = 0.0,
+    val confidence: String = "", // 'low' | 'medium' | 'high'
+    override val createdAt: String? = null,
+) : Stored<ProjectionSnapshot> {
+    override fun stamped(id: String, createdAt: String) = copy(id = id, createdAt = createdAt)
+}
+
 @Serializable
 data class Investment(
     override val id: String = "",
@@ -163,6 +179,7 @@ data class Salary(
     val payDate: String = "",
     val recurrence: String = "Mensual", // 'Mensual' | 'Quincenal' | 'Semanal'
     val bankAccount: String? = null,
+    val isVariable: Boolean? = null, // ingreso irregular (freelance): se proyecta con el historial, no con el monto fijo
     override val createdAt: String? = null,
 ) : Stored<Salary> {
     override fun stamped(id: String, createdAt: String) = copy(id = id, createdAt = createdAt)
@@ -178,6 +195,10 @@ data class Income(
     val bankName: String = "",
     val date: String = "",
     val isSalary: Boolean? = null,
+    val isRecurring: Boolean? = null, // ingreso que se repite (arriendo cobrado, pensión…)
+    val recurringFrequency: String? = null, // 'weekly' | 'biweekly' | 'monthly' | 'bimonthly' | 'yearly'
+    val isVariable: Boolean? = null, // recurrente sin monto fijo (freelance): se estima con el historial
+    val isExtraordinary: Boolean? = null, // puntual (bono único): fuera de las proyecciones
     override val createdAt: String? = null,
 ) : Stored<Income> {
     override fun stamped(id: String, createdAt: String) = copy(id = id, createdAt = createdAt)
@@ -206,6 +227,7 @@ data class Settings(
     val lastBudgetAlert: String? = null, // 'YYYY-MM:near' | 'YYYY-MM:over'
     val experimentalMonthlySummary: Boolean? = null, // función experimental: resumen al cerrar cada mes
     val lastMonthlySummary: String? = null, // 'YYYY-MM' del último resumen mostrado
+    val projectionProrateAnnual: Boolean? = null, // proyección: gastos anuales repartidos en 12 meses
     override val createdAt: String? = null,
 ) : Stored<Settings> {
     override fun stamped(id: String, createdAt: String) = copy(id = id, createdAt = createdAt)

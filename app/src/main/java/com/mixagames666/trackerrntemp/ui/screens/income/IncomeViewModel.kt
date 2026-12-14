@@ -74,7 +74,7 @@ class IncomeViewModel(private val container: AppContainer) : ViewModel() {
 
     // ----- SAVE HANDLERS -----
 
-    data class SalaryForm(val amount: String, val payDateType: String, val payDate: String, val recurrence: String, val account: String)
+    data class SalaryForm(val amount: String, val payDateType: String, val payDate: String, val recurrence: String, val account: String, val isVariable: Boolean = false)
 
     suspend fun saveSalary(form: SalaryForm, editing: Salary?): ServiceResult {
         val amt = JsCompat.parseFloat(form.amount.replace(',', '.'))
@@ -87,6 +87,7 @@ class IncomeViewModel(private val container: AppContainer) : ViewModel() {
                 payDate = if (form.payDateType == "specific") form.payDate.ifEmpty { "1" } else "",
                 recurrence = form.recurrence,
                 bankAccount = form.account,
+                isVariable = form.isVariable,
             )
         }
         afterSave()
@@ -151,7 +152,24 @@ class IncomeViewModel(private val container: AppContainer) : ViewModel() {
         return ServiceResult.Done()
     }
 
-    data class IncomeForm(val amount: String, val source: String, val detail: String, val account: String, val date: String)
+    data class IncomeForm(
+        val amount: String,
+        val source: String,
+        val detail: String,
+        val account: String,
+        val date: String,
+        val isRecurring: Boolean = false,
+        val recurringFrequency: String = "monthly",
+        val isVariable: Boolean = false,
+    )
+
+    /** Marca/desmarca un ingreso como puntual (fuera de las estimaciones) y devuelve el ingreso actualizado. */
+    suspend fun setIncomeExtraordinary(income: Income, value: Boolean): Income {
+        val updated = income.copy(isExtraordinary = value)
+        repos.income.update(updated)
+        afterSave()
+        return updated
+    }
 
     suspend fun saveIncome(form: IncomeForm, editing: Income?): ServiceResult {
         val amt = JsCompat.parseFloat(form.amount.replace(',', '.'))
@@ -164,6 +182,9 @@ class IncomeViewModel(private val container: AppContainer) : ViewModel() {
             bankAccount = form.account,
             bankName = form.account.split(" - ").getOrNull(1).orEmpty(),
             date = form.date.ifEmpty { getToday() },
+            isRecurring = form.isRecurring,
+            recurringFrequency = if (form.isRecurring) form.recurringFrequency else null,
+            isVariable = if (form.isRecurring) form.isVariable else null,
         )
         if (editing != null) repos.income.update(payload) else repos.income.add(payload)
         afterSave()

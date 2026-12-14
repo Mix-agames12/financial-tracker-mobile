@@ -127,7 +127,11 @@ suspend fun getUpcomingPayments(repos: Repos, horizonDays: Int = 30, today: Loca
             if (day.isNaN() || day == 0.0 || (yearly && (month.isNaN() || month == 0.0))) return@forEach
             val key = "${exp.detail}|${exp.category}|${month.toInt()}|${day.toInt()}".lowercase()
             if (!seen.add(key)) return@forEach
-            val dueDate = if (yearly) nextDateForMonthDay(month.toInt(), day.toInt(), today) else nextDateForDay(day.toInt(), today)
+            // Semanal, quincenal y bimestral siguen su propio calendario; el resto, como siempre.
+            val dueDate = when (exp.recurringFrequency) {
+                "weekly", "biweekly", "bimonthly" -> exp.recurrence()?.let { nextOccurrence(it, today) }?.toString() ?: return@forEach
+                else -> if (yearly) nextDateForMonthDay(month.toInt(), day.toInt(), today) else nextDateForDay(day.toInt(), today)
+            }
             payments.add(
                 UpcomingPayment(
                     id = "recurring-${exp.id}",

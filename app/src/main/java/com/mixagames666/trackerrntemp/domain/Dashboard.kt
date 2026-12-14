@@ -67,6 +67,10 @@ data class DashboardData(
     val needsWelcome: Boolean,
     val salaryPrompt: SalaryPrompt?,
     val monthlyRecap: MonthlyRecap? = null, // experimental: resumen de fin de mes pendiente de mostrar
+    /** Proyección del mes siguiente (tarjeta de Inicio que abre la pantalla de Proyección). */
+    val nextMonthProjection: MonthProjection? = null,
+    /** Hay ingreso declarado para estimar el ahorro. */
+    val projectionHasIncome: Boolean = false,
 )
 
 class DashboardLoader(private val repos: Repos, private val aggregates: Aggregates) {
@@ -135,6 +139,8 @@ class DashboardLoader(private val repos: Repos, private val aggregates: Aggregat
             }
         }
 
+        val projection = buildProjection(loadProjectionInput(repos), now.toLocalDate(), 1, settings.projectionProrateAnnual == true)
+
         return DashboardData(
             appName = settings.appName.ifEmpty { "Financial Tracker" },
             balance = balance,
@@ -147,6 +153,8 @@ class DashboardLoader(private val repos: Repos, private val aggregates: Aggregat
             upcoming = upcoming,
             needsWelcome = needsWelcome,
             salaryPrompt = salaryPrompt,
+            nextMonthProjection = projection.months.firstOrNull(),
+            projectionHasIncome = projection.hasIncome,
             monthlyRecap = if (needsWelcome) null else dueRecapMonth(settings, now.toLocalDate())?.let { loadMonthlyRecap(repos, it) }?.takeUnless { it.isEmpty },
         )
     }

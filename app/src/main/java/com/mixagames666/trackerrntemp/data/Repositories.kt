@@ -253,7 +253,7 @@ val ALL_STORES = listOf(
 )
 
 /** Colecciones que sólo existen en la versión nativa: el backup las lleva sólo si tienen datos (así sigue igual al original). */
-val NATIVE_STORES = listOf("receivables")
+val NATIVE_STORES = listOf("receivables", "projectionSnapshots")
 
 /** Todos los repositorios de la app sobre un mismo almacén. */
 class Repos(val store: JsonStore) {
@@ -266,5 +266,6 @@ class Repos(val store: JsonStore) {
     val categories = CategoryRepo(StoreCollection(store, "categories", Category.serializer()))
     val investments = InvestmentRepo(StoreCollection(store, "investments", Investment.serializer()))
     val receivables = ReceivableRepo(StoreCollection(store, "receivables", Receivable.serializer()))
+    val projectionSnapshots = StoreCollection(store, "projectionSnapshots", ProjectionSnapshot.serializer())
     val settings = SettingsRepo(StoreCollection(store, "settings", Settings.serializer()))
 }

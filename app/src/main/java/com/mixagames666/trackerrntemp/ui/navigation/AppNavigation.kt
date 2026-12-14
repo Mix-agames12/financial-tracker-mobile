@@ -55,6 +55,7 @@ import com.mixagames666.trackerrntemp.ui.screens.dashboard.DashboardScreen
 import com.mixagames666.trackerrntemp.ui.screens.expenses.ExpensesScreen
 import com.mixagames666.trackerrntemp.ui.screens.income.IncomeScreen
 import com.mixagames666.trackerrntemp.ui.screens.loans.LoansScreen
+import com.mixagames666.trackerrntemp.ui.screens.projection.ProjectionScreen
 import com.mixagames666.trackerrntemp.ui.screens.settings.SettingsScreen
 import com.mixagames666.trackerrntemp.ui.theme.AppTheme
 import com.mixagames666.trackerrntemp.ui.theme.bottomInset
@@ -64,6 +65,7 @@ import com.mixagames666.trackerrntemp.ui.theme.topInset
 
 private const val ROUTE_MAIN = "MainTabs"
 private const val ROUTE_SETTINGS = "Settings"
+const val ROUTE_PROJECTION = "Projection"
 
 /** Pestañas inferiores: ruta, etiqueta, ícono relleno (activa) y de contorno (inactiva). */
 private enum class MainTab(val route: String, val label: String, val iconFocused: String, val icon: String) {
@@ -91,7 +93,10 @@ fun AppNavigation(container: AppContainer) {
         popExitTransition = { fadeOut() },
     ) {
         composable(ROUTE_MAIN) {
-            MainTabs(container, onOpenSettings = { nav.navigate(ROUTE_SETTINGS) })
+            MainTabs(container, onOpenSettings = { nav.navigate(ROUTE_SETTINGS) }, onOpenProjection = { nav.navigate(ROUTE_PROJECTION) })
+        }
+        composable(ROUTE_PROJECTION) {
+            ProjectionRoute(container, onBack = { nav.popBackStack() })
         }
         composable(ROUTE_SETTINGS) {
             SettingsRoute(container, onBack = { nav.popBackStack() })
@@ -100,7 +105,7 @@ fun AppNavigation(container: AppContainer) {
 }
 
 @Composable
-private fun MainTabs(container: AppContainer, onOpenSettings: () -> Unit) {
+private fun MainTabs(container: AppContainer, onOpenSettings: () -> Unit, onOpenProjection: () -> Unit) {
     val colors = AppTheme.colors
     val tabNav = rememberNavController()
     val quickAction = QuickAction.pending
@@ -108,6 +113,7 @@ private fun MainTabs(container: AppContainer, onOpenSettings: () -> Unit) {
         val tab = when {
             quickAction == QuickAction.EXPENSE -> MainTab.Expenses
             quickAction == QuickAction.INCOME -> MainTab.Income
+            quickAction == QuickAction.INCOME_TAB -> MainTab.Income.also { QuickAction.consume(QuickAction.INCOME_TAB) } // nadie más la consume
             quickAction?.startsWith(QuickAction.PAYMENT_PREFIX + "recurring-") == true -> MainTab.Expenses
             quickAction?.startsWith(QuickAction.PAYMENT_PREFIX) == true -> MainTab.Loans
             else -> return@LaunchedEffect
@@ -131,7 +137,7 @@ private fun MainTabs(container: AppContainer, onOpenSettings: () -> Unit) {
             enterTransition = { EnterTransition.None },
             exitTransition = { ExitTransition.None },
         ) {
-            composable(MainTab.Dashboard.route) { DashboardScreen(container, onOpenSettings) }
+            composable(MainTab.Dashboard.route) { DashboardScreen(container, onOpenSettings, onOpenProjection) }
             composable(MainTab.Expenses.route) { ExpensesScreen(container) }
             composable(MainTab.Income.route) { IncomeScreen(container) }
             composable(MainTab.Loans.route) { LoansScreen(container) }
@@ -240,5 +246,45 @@ private fun SettingsRoute(container: AppContainer, onBack: () -> Unit) {
         }
         HorizontalDivider(thickness = Dp.Hairline, color = colors.outlineVariant)
         Box(Modifier.weight(1f)) { SettingsScreen(container) }
+    }
+}
+
+/** Pantalla "Proyección": misma barra que Configuración. */
+@Composable
+private fun ProjectionRoute(container: AppContainer, onBack: () -> Unit) {
+    val colors = AppTheme.colors
+    Column(
+        Modifier
+            .fillMaxSize()
+            .background(colors.background),
+    ) {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .background(colors.surfaceContainerLowest)
+                .padding(top = topInset())
+                .height(56.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(
+                Modifier
+                    .width(56.dp)
+                    .fillMaxSize()
+                    .touchableOpacity(onClickLabel = "Atrás", onClick = onBack),
+                contentAlignment = Alignment.Center,
+            ) {
+                Ionicon("arrow-back", 24, colors.onSurface)
+            }
+            Text(
+                text = "Proyección",
+                color = colors.onSurface,
+                fontSize = 20.sp,
+                fontWeight = FontWeight.Medium,
+            )
+        }
+        HorizontalDivider(thickness = Dp.Hairline, color = colors.outlineVariant)
+        Box(Modifier.weight(1f)) {
+            ProjectionScreen(container, onConfigureIncome = { QuickAction.request(QuickAction.INCOME_TAB) })
+        }
     }
 }

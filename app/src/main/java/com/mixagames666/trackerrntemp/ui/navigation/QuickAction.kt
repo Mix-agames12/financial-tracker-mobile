@@ -10,6 +10,9 @@ object QuickAction {
     const val EXPENSE = "expense"
     const val INCOME = "income"
 
+    /** Sólo navegación: abre la pestaña Ingresos (desde Proyección); MainTabs la consume al instante. */
+    const val INCOME_TAB = "income_tab"
+
     /** «payment:loan-…», «payment:card-…», «payment:recurring-…»: abrir el detalle de un pago (desde su notificación). */
     const val PAYMENT_PREFIX = "payment:"
 
@@ -17,7 +20,7 @@ object QuickAction {
         private set
 
     fun request(action: String?) {
-        if (action == EXPENSE || action == INCOME || action?.startsWith(PAYMENT_PREFIX) == true) pending = action
+        if (action == EXPENSE || action == INCOME || action == INCOME_TAB || action?.startsWith(PAYMENT_PREFIX) == true) pending = action
     }
 
     /** true (y la limpia) si la acción pendiente es `action`. */

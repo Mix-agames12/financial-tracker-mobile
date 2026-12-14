@@ -7,6 +7,7 @@ import com.mixagames666.trackerrntemp.AppContainer
 import com.mixagames666.trackerrntemp.data.Income
 import com.mixagames666.trackerrntemp.domain.DashboardData
 import com.mixagames666.trackerrntemp.domain.MonthlyRecap
+import com.mixagames666.trackerrntemp.domain.ensureMonthlySnapshot
 import com.mixagames666.trackerrntemp.domain.SalaryPrompt
 import com.mixagames666.trackerrntemp.util.Time
 import com.mixagames666.trackerrntemp.util.getToday
@@ -51,6 +52,8 @@ class DashboardViewModel(private val container: AppContainer) : ViewModel() {
     private suspend fun loadData() {
         try {
             val data = container.dashboardLoader.load()
+            // Al empezar el mes se guarda lo estimado para compararlo con lo real al cerrarlo (HU-03).
+            runCatching { ensureMonthlySnapshot(container.repos) }.onFailure { Log.w("DashboardViewModel", "Sin snapshot de proyección", it) }
             _state.value = _state.value.copy(
                 data = data,
                 showWelcome = data.needsWelcome,

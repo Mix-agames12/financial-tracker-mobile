@@ -34,7 +34,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -100,7 +102,12 @@ private fun describeRecurrence(exp: Expense): String {
         return "Anual · $day ${MONTHS_SHORT.getOrElse(month - 1) { "undefined" }}"
     }
     if (exp.recurringFrequency == "specific" && day != 0) return "Día $day"
-    return "Mensual"
+    return when (exp.recurringFrequency) {
+        "weekly" -> "Semanal"
+        "biweekly" -> "Quincenal"
+        "bimonthly" -> "Bimestral"
+        else -> "Mensual"
+    }
 }
 
 /** Resumen corto de los filtros aplicados ("Alimentación, Salud +1 · Efectivo · 01 nov – 17 nov"). */
@@ -474,7 +481,16 @@ fun ExpensesScreen(container: AppContainer) {
                                                 if (exp.paymentMethod == PaymentMethod.DEBIT && !exp.accountName.isNullOrEmpty()) append(" · ${exp.accountName}")
                                                 if (exp.paymentMethod == PaymentMethod.CREDIT && !exp.cardName.isNullOrEmpty()) append(" · ${exp.cardName}")
                                                 if (exp.isDeferred == true) append(" · Diferido ${exp.deferredMonths}m")
-                                                if (exp.isRecurring == true) append(if (exp.recurringFrequency == "yearly") " · Anual" else " · Recurrente")
+                                                if (exp.isRecurring == true) append(
+                                                    when (exp.recurringFrequency) {
+                                                        "yearly" -> " · Anual"
+                                                        "weekly" -> " · Semanal"
+                                                        "biweekly" -> " · Quincenal"
+                                                        "bimonthly" -> " · Bimestral"
+                                                        else -> " · Recurrente"
+                                                    },
+                                                )
+                                                if (exp.isExtraordinary == true) append(" · Extraordinario")
                                             },
                                             fontSize = 12.sp,
                                             color = colors.onSurfaceVariant,
@@ -540,6 +556,35 @@ fun ExpensesScreen(container: AppContainer) {
 
                 if (exp.isRecurring == true) {
                     ReminderPicker(container, "recurring-${exp.id}", exp.reminderDays, Modifier.padding(top = 16.dp))
+                }
+
+                val excluded = exp.isExtraordinary == true
+                Row(
+                    Modifier
+                        .padding(top = 16.dp)
+                        .fillMaxWidth()
+                        .touchableOpacity(role = Role.Switch) {
+                            scope.launch {
+                                val updated = exp.copy(isExtraordinary = !excluded)
+                                container.repos.expenses.update(updated)
+                                selectedExpense = updated
+                                container.dataSync.syncAfterDataChange()
+                                ToastManager.show(if (excluded) "Se usará en tus estimaciones" else "Excluido de estimaciones futuras")
+                            }
+                        }
+                        .semantics { stateDescription = if (excluded) "Activado" else "Desactivado" },
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(Modifier.weight(1f).padding(end = 12.dp)) {
+                        Text("Excluir de estimaciones futuras", color = colors.onSurface, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                        Text(
+                            "Gasto puntual (compra grande, emergencia): no se usa para proyectar tus próximos meses",
+                            fontSize = 12.sp,
+                            color = colors.onSurfaceVariant,
+                        )
+                    }
+                    Ionicon(if (excluded) "toggle" else "toggle-outline", 32, if (excluded) colors.primaryText else colors.onSurfaceVariant)
                 }
 
                 Column(Modifier.padding(top = 16.dp)) {
@@ -829,6 +874,9 @@ private fun ExpenseFormContent(
                     FieldLabel("Frecuencia")
                     ChipFlow {
                         Chip(label = "Mensual", active = form.recurringFrequency == "monthly", onClick = { form.recurringFrequency = "monthly" })
+                        Chip(label = "Semanal", active = form.recurringFrequency == "weekly", onClick = { form.recurringFrequency = "weekly" })
+                        Chip(label = "Quincenal", active = form.recurringFrequency == "biweekly", onClick = { form.recurringFrequency = "biweekly" })
+                        Chip(label = "Bimestral", active = form.recurringFrequency == "bimonthly", onClick = { form.recurringFrequency = "bimonthly" })
                         Chip(label = "Día específico", active = form.recurringFrequency == "specific", onClick = { form.recurringFrequency = "specific" })
                         Chip(
                             label = "Anual",
@@ -840,6 +888,12 @@ private fun ExpenseFormContent(
                         )
                     }
                 }
+                when (form.recurringFrequency) {
+                    "weekly" -> "Se repite cada semana desde la fecha del gasto"
+                    "biweekly" -> "Se repite cada 14 días desde la fecha del gasto"
+                    "bimonthly" -> "Se repite cada 2 meses el mismo día"
+                    else -> null
+                }?.let { Text(it, fontSize = 12.sp, color = colors.onSurfaceVariant) }
                 if (form.recurringFrequency == "specific") {
                     AppTextField(
                         label = "Día de cobro (1-31)",

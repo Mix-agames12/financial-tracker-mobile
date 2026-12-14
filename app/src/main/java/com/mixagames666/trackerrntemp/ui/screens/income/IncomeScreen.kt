@@ -36,7 +36,9 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
@@ -76,6 +78,7 @@ import com.mixagames666.trackerrntemp.ui.components.FormColumn
 import com.mixagames666.trackerrntemp.ui.components.Ionicon
 import com.mixagames666.trackerrntemp.ui.components.ProgressVariant
 import com.mixagames666.trackerrntemp.ui.components.TaxBreakdownBox
+import com.mixagames666.trackerrntemp.domain.Frequency
 import com.mixagames666.trackerrntemp.ui.components.ToastManager
 import com.mixagames666.trackerrntemp.ui.components.toProgressVariant
 import com.mixagames666.trackerrntemp.ui.components.touchableOpacity
@@ -123,6 +126,7 @@ fun IncomeScreen(container: AppContainer) {
     var payDate by remember { mutableStateOf("") }
     var recurrence by remember { mutableStateOf("Mensual") }
     var salaryAccount by remember { mutableStateOf("") }
+    var salaryVariable by remember { mutableStateOf(false) }
     // Account
     var initialBalanceForm by remember { mutableStateOf("") }
     var accountType by remember { mutableStateOf("Ahorro") }
@@ -142,6 +146,9 @@ fun IncomeScreen(container: AppContainer) {
     var incomeDate by remember { mutableStateOf(getToday()) }
     var isDatePickerOpen by remember { mutableStateOf(false) }
     var incomeAccount by remember { mutableStateOf("") }
+    var incomeRecurring by remember { mutableStateOf(false) }
+    var incomeFrequency by remember { mutableStateOf("monthly") }
+    var incomeVariable by remember { mutableStateOf(false) }
 
     // Detailed modals
     var isDetailOpen by remember { mutableStateOf(false) }
@@ -167,6 +174,7 @@ fun IncomeScreen(container: AppContainer) {
                 payDate = s?.payDate.orEmpty()
                 recurrence = s?.recurrence?.ifEmpty { null } ?: "Mensual"
                 salaryAccount = s?.bankAccount.orEmpty()
+                salaryVariable = s?.isVariable == true
             }
             IncomeSheet.Account -> {
                 val a = data as? Account
@@ -202,6 +210,9 @@ fun IncomeScreen(container: AppContainer) {
                 formDetail = inc?.detail.orEmpty()
                 incomeAccount = inc?.bankAccount.orEmpty()
                 incomeDate = inc?.date?.ifEmpty { null } ?: getToday()
+                incomeRecurring = inc?.isRecurring == true
+                incomeFrequency = inc?.recurringFrequency?.ifEmpty { null } ?: "monthly"
+                incomeVariable = inc?.isVariable == true
             }
         }
     }
@@ -577,7 +588,19 @@ fun IncomeScreen(container: AppContainer) {
                 ChipFlow {
                     listOf("Mensual", "Quincenal", "Semanal").forEach { r -> Chip(label = r, active = recurrence == r, onClick = { recurrence = r }) }
                 }
+                Text(
+                    "El monto es lo que recibes en cada pago (quincenal: el 15 y el último día; semanal: cada viernes)",
+                    fontSize = 12.sp,
+                    color = colors.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 8.dp),
+                )
             }
+
+            ToggleRow(
+                title = "Mi ingreso es variable",
+                help = "Para ingresos irregulares: la proyección usará tu historial de cobros en lugar del monto fijo",
+                on = salaryVariable,
+            ) { salaryVariable = !salaryVariable }
 
             Column {
                 FieldLabel("Depositar sueldo en cuenta (Opcional)")
@@ -596,7 +619,7 @@ fun IncomeScreen(container: AppContainer) {
                     scope.launch {
                         handleResult(
                             vm.saveSalary(
-                                IncomeViewModel.SalaryForm(formAmount, payDateType, payDate, recurrence, salaryAccount),
+                                IncomeViewModel.SalaryForm(formAmount, payDateType, payDate, recurrence, salaryAccount, salaryVariable),
                                 editingData as? com.mixagames666.trackerrntemp.data.Salary,
                             ),
                             "Sueldo configurado con éxito",
@@ -778,6 +801,29 @@ fun IncomeScreen(container: AppContainer) {
 
             AppTextField("Fecha *", incomeDate, {}, placeholder = "YYYY-MM-DD", onPress = { isDatePickerOpen = true })
 
+            Column {
+                FieldLabel("¿Es un ingreso recurrente?")
+                ChipRow {
+                    Chip(label = "Sí", active = incomeRecurring, onClick = { incomeRecurring = true })
+                    Chip(label = "No", active = !incomeRecurring, onClick = { incomeRecurring = false })
+                }
+            }
+            if (incomeRecurring) {
+                Column {
+                    FieldLabel("Frecuencia")
+                    ChipFlow {
+                        Frequency.entries.forEach { f ->
+                            Chip(label = f.label, active = incomeFrequency == f.wire, onClick = { incomeFrequency = f.wire })
+                        }
+                    }
+                }
+                ToggleRow(
+                    title = "Monto variable (freelance, comisiones)",
+                    help = "Se estimará con tu historial en lugar de asumir un monto fijo",
+                    on = incomeVariable,
+                ) { incomeVariable = !incomeVariable }
+            }
+
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 AppButton("Cancelar", onClick = { closeCurrentSheet() }, modifier = Modifier.weight(1f), variant = ButtonVariant.Outlined)
                 AppButton(
@@ -786,7 +832,7 @@ fun IncomeScreen(container: AppContainer) {
                         scope.launch {
                             handleResult(
                                 vm.saveIncome(
-                                    IncomeViewModel.IncomeForm(formAmount, incomeSource, formDetail, incomeAccount, incomeDate),
+                                    IncomeViewModel.IncomeForm(formAmount, incomeSource, formDetail, incomeAccount, incomeDate, incomeRecurring, incomeFrequency, incomeVariable),
                                     editingData as? Income,
                                 ),
                                 "Ingreso guardado con éxito",
@@ -856,7 +902,25 @@ fun IncomeScreen(container: AppContainer) {
                             DetailItem("Fuente", d.source.ifEmpty { "-" }, item)
                             DetailItem("Cuenta", d.bankAccount, item)
                             DetailItem("Fecha", formatDate(d.date), item)
+                            if (d.isRecurring == true) {
+                                DetailItem("Recurrente", Frequency.fromWire(d.recurringFrequency).label + if (d.isVariable == true) " · variable" else "", item)
+                            }
                             DetailItem("Detalle", d.detail, Modifier.fillMaxWidth())
+                        }
+                    }
+                }
+
+                if (data is Income) {
+                    val excluded = data.isExtraordinary == true
+                    ToggleRow(
+                        title = "Excluir de estimaciones futuras",
+                        help = "Ingreso puntual (bono único, regalo): no se usa para proyectar",
+                        on = excluded,
+                        modifier = Modifier.padding(top = 16.dp),
+                    ) {
+                        scope.launch {
+                            detailData = vm.setIncomeExtraordinary(data, !excluded)
+                            ToastManager.show(if (excluded) "Se usará en tus estimaciones" else "Excluido de estimaciones futuras")
                         }
                     }
                 }
@@ -937,6 +1001,26 @@ fun IncomeScreen(container: AppContainer) {
                 }
             }
         }
+    }
+}
+
+/** Fila con interruptor (título + ayuda), mismo patrón que el de impuestos en Ajustes. */
+@Composable
+private fun ToggleRow(title: String, help: String, on: Boolean, modifier: Modifier = Modifier, onToggle: () -> Unit) {
+    val colors = AppTheme.colors
+    Row(
+        modifier
+            .fillMaxWidth()
+            .touchableOpacity(role = Role.Switch) { onToggle() }
+            .semantics { stateDescription = if (on) "Activado" else "Desactivado" },
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f).padding(end = 12.dp)) {
+            Text(title, color = colors.onSurface, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+            Text(help, fontSize = 12.sp, color = colors.onSurfaceVariant)
+        }
+        Ionicon(if (on) "toggle" else "toggle-outline", 32, if (on) colors.primaryText else colors.onSurfaceVariant)
     }
 }
 
