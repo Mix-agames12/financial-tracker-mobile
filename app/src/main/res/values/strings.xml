@@ -26,6 +26,13 @@
     <string name="widget_preview_metric_value">71%</string>
     <string name="widget_preview_metric_label">del límite mensual</string>
 
+    <!-- Widget "Mapa de gastos" -->
+    <string name="widget_heatmap_label">Mapa de gastos</string>
+    <string name="widget_heatmap_description">Tus últimos 30 días como un mapa de calor: el color más intenso marca los días de más gasto</string>
+    <string name="widget_preview_heatmap_most_label">Más gasto</string>
+    <string name="widget_preview_heatmap_most">05 dic · $84.20</string>
+    <string name="widget_preview_heatmap_zero">9 días sin gastar</string>
+
     <!-- Datos de ejemplo de las vistas previas del selector de widgets -->
     <string name="widget_preview_app">Financial Tracker</string>
     <string name="widget_preview_balance_label">Balance total</string>

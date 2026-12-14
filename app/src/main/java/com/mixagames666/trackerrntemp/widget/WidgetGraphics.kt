@@ -259,3 +259,37 @@ internal fun dotBitmap(color: Int): Bitmap {
     Canvas(bmp).drawCircle(12f, 12f, 11f, paint(color))
     return bmp
 }
+
+/**
+ * Mapa de calor estilo GitHub: una columna por semana y una fila por día (lunes arriba); cada celda se pinta
+ * con el rojo de gasto, más intenso cuanto más se gastó ese día. Hoy lleva borde.
+ */
+internal fun heatmapBitmap(w: Int, h: Int, days: List<DaySpend>, g: GfxColors, density: Float): Bitmap {
+    val bmp = newBitmap(w, h)
+    if (days.isEmpty()) return bmp
+    val c = Canvas(bmp)
+    val firstRow = days.first().date.dayOfWeek.value - 1 // 0 = lunes
+    val cols = (firstRow + days.size + 6) / 7
+    val labelW = 12f * density
+    val cell = min((w - labelW) / cols, h / 7f)
+    val gap = cell * 0.18f
+    val r = cell * 0.22f
+    val x0 = labelW + ((w - labelW) - cell * cols) / 2
+    val y0 = (h - cell * 7) / 2
+    val lp = paint(g.muted).apply { textSize = min(9f * density, cell * 0.7f); textAlign = Paint.Align.LEFT }
+    listOf(0 to "L", 2 to "X", 4 to "V", 6 to "D").forEach { (row, t) ->
+        c.drawText(t, 0f, y0 + row * cell + cell / 2 + lp.textSize / 3, lp)
+    }
+    val peak = days.maxOf { it.amount }
+    val alphas = floatArrayOf(0f, 0.30f, 0.52f, 0.76f, 1f)
+    days.forEachIndexed { i, d ->
+        val idx = firstRow + i
+        val left = x0 + (idx / 7) * cell
+        val top = y0 + (idx % 7) * cell
+        val rect = RectF(left + gap / 2, top + gap / 2, left + cell - gap / 2, top + cell - gap / 2)
+        val level = spendLevel(d.amount, peak)
+        c.drawRoundRect(rect, r, r, paint(if (level == 0) g.track else withAlpha(g.bad, alphas[level])))
+        if (i == days.lastIndex) c.drawRoundRect(rect, r, r, paint(g.text, Paint.Style.STROKE, 1.2f * density))
+    }
+    return bmp
+}

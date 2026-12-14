@@ -35,4 +35,14 @@ class WidgetStatsTest {
         val s = balanceSeries(100.0, listOf(Income(amount = 50.0, date = "2026-11-27")), listOf(exp("2026-11-26", 20.0)), today, days = 3)
         assertEquals(listOf(70.0, 50.0, 100.0), s) // antes del ingreso: 50; antes del gasto: 70
     }
+
+    @Test
+    fun dailySpendCoversThirtyDaysAndLevelsScaleToPeak() {
+        val d = dailySpend(listOf(exp("2026-11-27", 30.0), exp("2026-11-27", 10.0), exp("2026-10-29", 5.0), exp("2026-10-28", 99.0)), today)
+        assertEquals(30, d.size)
+        assertEquals(LocalDate.of(2026, 10, 29), d.first().date) // el día 28 queda fuera
+        assertEquals(5.0, d.first().amount, 0.0)
+        assertEquals(40.0, d.last().amount, 0.0)
+        assertEquals(listOf(0, 1, 2, 4), listOf(0.0, 5.0, 15.0, 40.0).map { spendLevel(it, 40.0) })
+    }
 }

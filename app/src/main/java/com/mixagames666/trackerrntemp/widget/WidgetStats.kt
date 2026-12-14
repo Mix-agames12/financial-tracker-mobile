@@ -61,3 +61,16 @@ fun balanceSeries(current: Double, incomes: List<Income>, expenses: List<Expense
     }
     return out.toList()
 }
+
+/** Un día del mapa de calor: fecha y gasto total de ese día. */
+data class DaySpend(val date: LocalDate, val amount: Double)
+
+/** Gasto de cada uno de los últimos [days] días (incluido hoy), del más antiguo a hoy. */
+fun dailySpend(expenses: List<Expense>, today: LocalDate, days: Int = 30): List<DaySpend> {
+    val byDay = expenses.groupBy { it.date.day() }.mapValues { (_, l) -> l.sumOf { it.amount } }
+    return (days - 1 downTo 0).map { val d = today.minusDays(it.toLong()); DaySpend(d, byDay[d.toString()] ?: 0.0) }
+}
+
+/** Intensidad 0–4 como el recuadro de commits de GitHub: 0 = sin gasto, 4 = el día de más gasto. */
+fun spendLevel(amount: Double, peak: Double): Int =
+    if (amount <= 0 || peak <= 0) 0 else kotlin.math.ceil(amount / peak * 4).toInt().coerceIn(1, 4)

@@ -80,7 +80,19 @@
                 android:resource="@xml/metric_widget_info" />
         </receiver>
 
-        <!-- Configuración de los cuatro widgets: opacidad del fondo y, en «Métrica», la métrica. -->
+        <receiver
+            android:name=".widget.HeatmapReceiver"
+            android:exported="true"
+            android:label="@string/widget_heatmap_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/heatmap_widget_info" />
+        </receiver>
+
+        <!-- Configuración de los widgets: opacidad del fondo y, en «Métrica», la métrica. -->
         <activity
             android:name=".widget.WidgetConfigActivity"
             android:exported="true"

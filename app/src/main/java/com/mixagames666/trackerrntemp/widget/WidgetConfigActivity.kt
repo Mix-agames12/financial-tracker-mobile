@@ -52,7 +52,7 @@ import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
 /**
- * Configuración de un widget (la comparten los cuatro): opacidad del fondo con vista previa en vivo y,
+ * Configuración de un widget (la comparten todos): opacidad del fondo con vista previa en vivo y,
  * en «Métrica», qué métrica seguir. Se abre al colocar el widget y con «Configurar» (mantener pulsado).
  */
 class WidgetConfigActivity : ComponentActivity() {
@@ -91,6 +91,7 @@ class WidgetConfigActivity : ComponentActivity() {
                 provider.endsWith("MetricReceiver") -> MetricWidget()
                 provider.endsWith("QuickActionsReceiver") -> QuickActionsWidget()
                 provider.endsWith("UpcomingPaymentReceiver") -> UpcomingPaymentWidget()
+                provider.endsWith("HeatmapReceiver") -> HeatmapWidget()
                 else -> SummaryWidget()
             }
             runCatching { refreshWidget(this@WidgetConfigActivity, widget, GlanceAppWidgetManager(this@WidgetConfigActivity).getGlanceIdBy(appWidgetId)) }
