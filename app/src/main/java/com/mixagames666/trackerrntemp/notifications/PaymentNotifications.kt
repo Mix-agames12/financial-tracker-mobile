@@ -19,9 +19,9 @@ import androidx.work.WorkManager
 import com.mixagames666.trackerrntemp.MainActivity
 import com.mixagames666.trackerrntemp.R
 import com.mixagames666.trackerrntemp.data.Repos
-import com.mixagames666.trackerrntemp.domain.UpcomingPayment
 import com.mixagames666.trackerrntemp.domain.getUpcomingPayments
-import com.mixagames666.trackerrntemp.util.JsCompat
+import com.mixagames666.trackerrntemp.domain.reminderTimes
+import com.mixagames666.trackerrntemp.ui.navigation.QuickAction
 import com.mixagames666.trackerrntemp.util.Time
 import com.mixagames666.trackerrntemp.util.formatCurrency
 import com.mixagames666.trackerrntemp.util.formatDate
@@ -31,8 +31,6 @@ import com.mixagames666.trackerrntemp.util.orZero
 import com.mixagames666.trackerrntemp.util.toLocalDateStr
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import java.time.LocalDateTime
-import java.time.LocalTime
 import java.util.concurrent.TimeUnit
 
 // Port de src/hooks/useNotifications.ts (+ localNotifications.ts)
@@ -71,20 +69,6 @@ class PaymentNotifications(private val context: Context, private val repos: Repo
         return NotificationManagerCompat.from(context).areNotificationsEnabled()
     }
 
-    /** El día anterior a las 09:00; si ya pasó, el mismo día a las 09:00; si también pasó, ninguno. */
-    private fun reminderDateFor(payment: UpcomingPayment): Pair<LocalDateTime, Boolean>? {
-        val parts = payment.dueDate.split('-').map { JsCompat.number(it) }
-        val y = parts.getOrNull(0)?.takeIf { it.isFinite() && it != 0.0 }?.toInt() ?: return null
-        val m = parts.getOrNull(1)?.takeIf { it.isFinite() && it != 0.0 }?.toInt() ?: return null
-        val d = parts.getOrNull(2)?.takeIf { it.isFinite() && it != 0.0 }?.toInt() ?: return null
-        val now = Time.now()
-        val dayBefore = LocalDateTime.of(jsDate(y, m - 1, d - 1), LocalTime.of(REMINDER_HOUR, 0))
-        if (dayBefore.isAfter(now)) return dayBefore to false
-        val dueDay = LocalDateTime.of(jsDate(y, m - 1, d), LocalTime.of(REMINDER_HOUR, 0))
-        if (dueDay.isAfter(now)) return dueDay to true
-        return null
-    }
-
     /** Reprograma los recordatorios de pagos próximos: préstamos, tarjetas y gastos recurrentes. */
     suspend fun schedulePaymentReminders() = queue.withLock {
         if (!hasPermission()) return@withLock
@@ -94,25 +78,32 @@ class PaymentNotifications(private val context: Context, private val repos: Repo
 
         val payments = getUpcomingPayments(repos, REMINDER_HORIZON_DAYS).filter { it.daysLeft >= 0 }
         var count = 0
-        for (payment in payments) {
+        val now = Time.now()
+        for (payment in payments) for ((date, daysBefore) in reminderTimes(payment.dueDate, payment.reminderDays, now, REMINDER_HOUR)) {
             if (count >= MAX_SCHEDULED) break
-            val (date, isDueDay) = reminderDateFor(payment) ?: continue
             val delay = date.atZone(Time.zone()).toInstant().toEpochMilli() - Time.nowMillis()
+            val whenText = when (daysBefore) {
+                0 -> "Hoy"
+                1 -> "Mañana"
+                else -> "En $daysBefore días"
+            }
+            val name = "$REMINDER_KIND-${payment.id}-$daysBefore"
             val request = OneTimeWorkRequestBuilder<ReminderWorker>()
                 .setInitialDelay(delay.coerceAtLeast(0), TimeUnit.MILLISECONDS)
                 .addTag(REMINDER_KIND)
                 .setInputData(
                     Data.Builder()
-                        .putString(ReminderWorker.KEY_TITLE, if (isDueDay) "Hoy vence un pago" else "Pago próximo")
+                        .putString(ReminderWorker.KEY_TITLE, if (daysBefore == 0) "Hoy vence un pago" else "Pago próximo")
                         .putString(
                             ReminderWorker.KEY_BODY,
-                            "${if (isDueDay) "Hoy" else "Mañana"} vence ${payment.title}: ${formatCurrency(payment.amount)} (${formatDate(payment.dueDate)}).",
+                            "$whenText vence ${payment.title}: ${formatCurrency(payment.amount)} (${formatDate(payment.dueDate)}).",
                         )
-                        .putString(ReminderWorker.KEY_ID, "$REMINDER_KIND-${payment.id}")
+                        .putString(ReminderWorker.KEY_ID, name)
+                        .putString(ReminderWorker.KEY_TARGET, payment.id)
                         .build(),
                 )
                 .build()
-            work.enqueueUniqueWork("$REMINDER_KIND-${payment.id}", ExistingWorkPolicy.REPLACE, request)
+            work.enqueueUniqueWork(name, ExistingWorkPolicy.REPLACE, request)
             count++
         }
     }
@@ -148,9 +139,12 @@ class PaymentNotifications(private val context: Context, private val repos: Repo
     }
 
     companion object {
-        /** Publica una notificación en el canal de pagos (también la usa el Worker de recordatorios). */
+        /**
+         * Publica una notificación en el canal de pagos (también la usa el Worker de recordatorios). Con [paymentId]
+         * («loan-…», «card-…», «recurring-…»), tocarla abre el detalle de ese pago.
+         */
         @Suppress("MissingPermission")
-        fun showNotification(context: Context, id: String, title: String, body: String) {
+        fun showNotification(context: Context, id: String, title: String, body: String, paymentId: String? = null) {
             val manager = NotificationManagerCompat.from(context)
             if (!manager.areNotificationsEnabled()) return
             if (Build.VERSION.SDK_INT >= 33 &&
@@ -158,9 +152,12 @@ class PaymentNotifications(private val context: Context, private val repos: Repo
             ) {
                 return
             }
+            val intent = Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+            if (paymentId != null) intent.putExtra(QuickAction.EXTRA, QuickAction.PAYMENT_PREFIX + paymentId)
+            // Un requestCode por notificación: con uno fijo, FLAG_UPDATE_CURRENT dejaría a todas abriendo el último pago.
             val open = PendingIntent.getActivity(
-                context, 0,
-                Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
+                context, id.hashCode(),
+                intent,
                 PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
             )
             val notification = NotificationCompat.Builder(context, CHANNEL_ID)

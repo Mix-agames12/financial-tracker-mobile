@@ -71,6 +71,8 @@ import com.mixagames666.trackerrntemp.ui.components.FieldLabel
 import com.mixagames666.trackerrntemp.ui.components.FormColumn
 import com.mixagames666.trackerrntemp.ui.components.Ionicon
 import com.mixagames666.trackerrntemp.ui.components.ProgressVariant
+import com.mixagames666.trackerrntemp.ui.components.ReminderPicker
+import com.mixagames666.trackerrntemp.ui.navigation.QuickAction
 import com.mixagames666.trackerrntemp.ui.components.TaxBreakdownBox
 import com.mixagames666.trackerrntemp.ui.components.ToastManager
 import com.mixagames666.trackerrntemp.ui.components.toProgressVariant
@@ -123,6 +125,28 @@ fun LoansScreen(container: AppContainer) {
     var selectedCardId by remember { mutableStateOf<String?>(null) }
 
     LaunchedEffect(Unit) { vm.load() }
+
+    // Notificación de un pago: abre el detalle del préstamo o de la tarjeta en cuanto están cargados.
+    val quickAction = QuickAction.pending
+    LaunchedEffect(quickAction, ui.loaded) {
+        val target = quickAction?.removePrefix(QuickAction.PAYMENT_PREFIX)?.takeIf { quickAction.startsWith(QuickAction.PAYMENT_PREFIX) } ?: return@LaunchedEffect
+        if (!ui.loaded) return@LaunchedEffect
+        val id = target.substringAfter('-')
+        when (target.substringBefore('-')) {
+            "loan" -> ui.loans.firstOrNull { it.id == id }?.let { loan ->
+                selectedCardId = loan.cardId?.takeIf { c -> ui.creditCards.any { it.id == c } }
+                selectedLoan = loan
+                isDetailOpen = true
+            }
+            "card" -> if (ui.creditCards.any { it.id == id }) {
+                selectedLoan = null
+                selectedCardId = id
+                isDetailOpen = true
+            }
+            else -> return@LaunchedEffect // un recurrente: lo abre Gastos
+        }
+        QuickAction.consume(quickAction)
+    }
 
     fun openForm(loan: Loan? = null) {
         editingData = loan
@@ -323,9 +347,13 @@ fun LoansScreen(container: AppContainer) {
                 onPay = { payInstallment() },
                 onEdit = { openForm(loan) },
                 onDelete = { deleteSelected() },
+                reminders = { ReminderPicker(container, "loan-${loan.id}", loan.reminderDays, Modifier.padding(bottom = 16.dp)) },
             )
         } else if (selectedCard != null && selectedSummary != null) {
-            CardDetail(selectedCard, selectedSummary, onOpenLoan = { selectedLoan = it })
+            CardDetail(
+                selectedCard, selectedSummary, onOpenLoan = { selectedLoan = it },
+                reminders = { ReminderPicker(container, "card-${selectedCard.id}", selectedCard.reminderDays) },
+            )
         }
     }
 
@@ -578,6 +606,7 @@ private fun LoanDetail(
     onPay: () -> Unit,
     onEdit: () -> Unit,
     onDelete: () -> Unit,
+    reminders: @Composable () -> Unit,
 ) {
     val colors = AppTheme.colors
     val item = Modifier.fillMaxWidth(0.45f)
@@ -629,6 +658,8 @@ private fun LoanDetail(
             )
         }
 
+        if (!isPaid) reminders()
+
         if (!isPaid && accounts.isNotEmpty()) {
             Column(Modifier.padding(bottom = 16.dp)) {
                 FieldLabel("Cuenta origen para el pago *")
@@ -668,7 +699,7 @@ private fun LoanDetail(
 }
 
 @Composable
-private fun CardDetail(card: CreditCard, summary: CardCycleSummary, onOpenLoan: (Loan) -> Unit) {
+private fun CardDetail(card: CreditCard, summary: CardCycleSummary, onOpenLoan: (Loan) -> Unit, reminders: @Composable () -> Unit) {
     val colors = AppTheme.colors
     val item = Modifier.fillMaxWidth(0.45f)
     Column {
@@ -689,8 +720,9 @@ private fun CardDetail(card: CreditCard, summary: CardCycleSummary, onOpenLoan: 
         }
         Text(
             "\"Por pagar\" son las compras hasta el último corte; \"Deuda activa\", las posteriores al corte y las cuotas siguientes.",
-            fontSize = 12.sp, color = colors.onSurfaceVariant, modifier = Modifier.padding(top = 16.dp),
+            fontSize = 12.sp, color = colors.onSurfaceVariant, modifier = Modifier.padding(top = 16.dp, bottom = 16.dp),
         )
+        reminders()
 
         val plan = cardInstallmentPlan(summary.purchases)
         if (plan.monthlyTotal > 0) {

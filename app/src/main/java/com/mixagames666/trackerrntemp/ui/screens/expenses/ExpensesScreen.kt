@@ -49,6 +49,7 @@ import com.mixagames666.trackerrntemp.domain.calcTaxes
 import com.mixagames666.trackerrntemp.ui.components.AlertButton
 import com.mixagames666.trackerrntemp.ui.components.AlertButtonStyle
 import com.mixagames666.trackerrntemp.ui.components.Alerts
+import com.mixagames666.trackerrntemp.ui.components.ReminderPicker
 import com.mixagames666.trackerrntemp.ui.components.AppButton
 import com.mixagames666.trackerrntemp.ui.components.AppCard
 import com.mixagames666.trackerrntemp.ui.components.AppTextField
@@ -237,6 +238,15 @@ fun ExpensesScreen(container: AppContainer) {
             form.openNew()
             isDetailOpen = false
             isFormOpen = true
+        }
+        // Notificación de un gasto recurrente: abre su detalle (puede no estar en el rango filtrado).
+        val recurring = QuickAction.PAYMENT_PREFIX + "recurring-"
+        if (quickAction?.startsWith(recurring) == true && QuickAction.consume(quickAction)) {
+            container.repos.expenses.get(quickAction.removePrefix(recurring))?.let {
+                selectedExpense = it
+                isFormOpen = false
+                isDetailOpen = true
+            }
         }
     }
     val formScroll = rememberScrollState()
@@ -526,6 +536,10 @@ fun ExpensesScreen(container: AppContainer) {
                     DetailItem("Fecha", formatDate(exp.date), Modifier.fillMaxWidth(0.45f))
                     if (exp.isDeferred == true) DetailItem("Diferido", "${exp.deferredMonths} meses", Modifier.fillMaxWidth(0.45f))
                     if (exp.isRecurring == true) DetailItem("Recurrente", describeRecurrence(exp), Modifier.fillMaxWidth(0.45f))
+                }
+
+                if (exp.isRecurring == true) {
+                    ReminderPicker(container, "recurring-${exp.id}", exp.reminderDays, Modifier.padding(top = 16.dp))
                 }
 
                 Column(Modifier.padding(top = 16.dp)) {

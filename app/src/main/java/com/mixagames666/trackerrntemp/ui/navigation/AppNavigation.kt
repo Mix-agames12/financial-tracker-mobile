@@ -105,9 +105,11 @@ private fun MainTabs(container: AppContainer, onOpenSettings: () -> Unit) {
     val tabNav = rememberNavController()
     val quickAction = QuickAction.pending
     LaunchedEffect(quickAction) {
-        val tab = when (quickAction) {
-            QuickAction.EXPENSE -> MainTab.Expenses
-            QuickAction.INCOME -> MainTab.Income
+        val tab = when {
+            quickAction == QuickAction.EXPENSE -> MainTab.Expenses
+            quickAction == QuickAction.INCOME -> MainTab.Income
+            quickAction?.startsWith(QuickAction.PAYMENT_PREFIX + "recurring-") == true -> MainTab.Expenses
+            quickAction?.startsWith(QuickAction.PAYMENT_PREFIX) == true -> MainTab.Loans
             else -> return@LaunchedEffect
         }
         // Ya en esa pestaña: navegar la recrearía y su pantalla perdería el formulario recién abierto.

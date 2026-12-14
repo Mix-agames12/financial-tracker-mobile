@@ -11,7 +11,7 @@ class ReminderWorker(context: Context, params: WorkerParameters) : CoroutineWork
         val title = inputData.getString(KEY_TITLE) ?: return Result.success()
         val body = inputData.getString(KEY_BODY).orEmpty()
         val id = inputData.getString(KEY_ID) ?: title
-        PaymentNotifications.showNotification(applicationContext, id, title, body)
+        PaymentNotifications.showNotification(applicationContext, id, title, body, inputData.getString(KEY_TARGET))
         return Result.success()
     }
 
@@ -19,5 +19,6 @@ class ReminderWorker(context: Context, params: WorkerParameters) : CoroutineWork
         const val KEY_TITLE = "title"
         const val KEY_BODY = "body"
         const val KEY_ID = "id"
+        const val KEY_TARGET = "target"
     }
 }

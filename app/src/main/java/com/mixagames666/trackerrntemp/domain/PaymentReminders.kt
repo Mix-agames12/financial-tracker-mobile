@@ -9,6 +9,8 @@ import com.mixagames666.trackerrntemp.util.nextDateForMonthDay
 import com.mixagames666.trackerrntemp.util.orZero
 import com.mixagames666.trackerrntemp.util.roundMoney
 import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.LocalTime
 
 // Port de src/utils/paymentReminders.ts
 
@@ -25,7 +27,37 @@ data class UpcomingPayment(
     val amount: Double,
     val dueDate: String, // 'YYYY-MM-DD'
     val daysLeft: Int, // negativo = vencido
+    val reminderDays: List<Int>? = null, // avisos elegidos para este pago (null = por defecto)
 )
+
+/** Avisos que se ofrecen en cada pago: días antes del vencimiento. */
+val REMINDER_OPTIONS = listOf(0, 1, 3, 7)
+
+/**
+ * Momento (a las [hour]) de cada aviso que aún no pasó, con sus días de anticipación. Sin configurar, como
+ * siempre: el día anterior o, si ya pasó, el mismo día. Con una lista vacía, el pago no avisa.
+ */
+fun reminderTimes(dueDate: String, days: List<Int>?, now: LocalDateTime, hour: Int = 9): List<Pair<LocalDateTime, Int>> {
+    val due = runCatching { LocalDate.parse(dueDate) }.getOrNull() ?: return emptyList()
+    fun at(d: Int) = LocalDateTime.of(due.minusDays(d.toLong()), LocalTime.of(hour, 0)) to d
+    if (days == null) return listOfNotNull(listOf(at(1), at(0)).firstOrNull { it.first.isAfter(now) })
+    return days.distinct().sortedDescending().map { at(it) }.filter { it.first.isAfter(now) }
+}
+
+/** Guarda los avisos elegidos en el préstamo, la tarjeta o el gasto recurrente al que apunta [paymentId]. */
+suspend fun setReminderDays(repos: Repos, paymentId: String, days: List<Int>) {
+    val id = paymentId.substringAfter('-')
+    val sorted = days.distinct().sorted()
+    when (paymentId.substringBefore('-')) {
+        "loan" -> repos.loans.get(id)?.let { repos.loans.update(it.copy(reminderDays = sorted)) }
+        "card" -> repos.creditCards.get(id)?.let { card ->
+            repos.creditCards.update(card.copy(reminderDays = sorted))
+            // Las compras de la tarjeta (préstamos vinculados) avisan igual que ella.
+            repos.loans.getAll().filter { it.cardId == card.id }.forEach { repos.loans.update(it.copy(reminderDays = sorted)) }
+        }
+        "recurring" -> repos.expenses.get(id)?.let { repos.expenses.update(it.copy(reminderDays = sorted)) }
+    }
+}
 
 /**
  * Pagos pendientes dentro de `horizonDays` días, ordenados por fecha.
@@ -49,6 +81,7 @@ suspend fun getUpcomingPayments(repos: Repos, horizonDays: Int = 30, today: Loca
                 amount = loan.monthlyQuota.orZero(),
                 dueDate = due,
                 daysLeft = daysLeft,
+                reminderDays = loan.reminderDays,
             ),
         )
     }
@@ -69,15 +102,20 @@ suspend fun getUpcomingPayments(repos: Repos, horizonDays: Int = 30, today: Loca
                 amount = manualBalance,
                 dueDate = dueDate,
                 daysLeft = daysUntil(dueDate, today) ?: return@forEach,
+                reminderDays = card.reminderDays,
             ),
         )
     }
 
     // Un gasto recurrente se registra varias veces (una por mes): se toma el más reciente de cada uno.
+    // Los avisos elegidos valen para todo el recurrente: se toman del registro más reciente que los tenga.
     val seen = HashSet<String>()
-    expenses
+    val recurring = expenses
         .filter { it.isRecurring == true && it.parentExpenseId.isNullOrEmpty() && !it.detail.endsWith(TAX_DETAIL_SUFFIX) }
         .sortedWith { a, b -> b.date.compareTo(a.date) }
+    val recurringReminders = HashMap<String, List<Int>>()
+    recurring.forEach { e -> e.reminderDays?.let { recurringReminders.putIfAbsent("${e.detail}|${e.category}".lowercase(), it) } }
+    recurring
         .forEach { exp ->
             val parts = exp.date.split('-').map { JsCompat.number(it) }
             val purchaseMonth = parts.getOrElse(1) { Double.NaN }
@@ -98,6 +136,7 @@ suspend fun getUpcomingPayments(repos: Repos, horizonDays: Int = 30, today: Loca
                     amount = exp.amount.orZero(),
                     dueDate = dueDate,
                     daysLeft = daysUntil(dueDate, today) ?: return@forEach,
+                    reminderDays = recurringReminders["${exp.detail}|${exp.category}".lowercase()],
                 ),
             )
         }

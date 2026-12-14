@@ -27,6 +27,7 @@ class LoansViewModel(private val container: AppContainer) : ViewModel() {
         val expensesById: Map<String, Expense> = emptyMap(),
         val taxesConfig: TaxesConfig? = null,
         val refreshing: Boolean = false,
+        val loaded: Boolean = false,
     )
 
     private val repos = container.repos
@@ -56,6 +57,7 @@ class LoansViewModel(private val container: AppContainer) : ViewModel() {
                 expensesById = repos.expenses.getAll().associateBy { it.id },
                 accountBalances = container.aggregates.getAccountBalances(),
                 taxesConfig = repos.settings.get().taxes,
+                loaded = true,
             )
         } catch (e: Exception) {
             Log.e("LoansViewModel", "No se pudieron cargar los préstamos", e)

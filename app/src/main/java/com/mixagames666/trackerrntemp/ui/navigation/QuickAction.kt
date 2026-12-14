@@ -4,17 +4,20 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 
-/** Acción pedida desde el widget de accesos rápidos: la navegación abre la pestaña y la pantalla consume la acción. */
+/** Acción pedida desde el widget de accesos rápidos o una notificación: la navegación abre la pestaña y la pantalla la consume. */
 object QuickAction {
     const val EXTRA = "quick_action"
     const val EXPENSE = "expense"
     const val INCOME = "income"
 
+    /** «payment:loan-…», «payment:card-…», «payment:recurring-…»: abrir el detalle de un pago (desde su notificación). */
+    const val PAYMENT_PREFIX = "payment:"
+
     var pending by mutableStateOf<String?>(null)
         private set
 
     fun request(action: String?) {
-        if (action == EXPENSE || action == INCOME) pending = action
+        if (action == EXPENSE || action == INCOME || action?.startsWith(PAYMENT_PREFIX) == true) pending = action
     }
 
     /** true (y la limpia) si la acción pendiente es `action`. */

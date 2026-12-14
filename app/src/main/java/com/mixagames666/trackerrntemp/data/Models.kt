@@ -50,6 +50,7 @@ data class Expense(
     val investmentId: String? = null,
     val totalCharge: Double? = null,
     val establishment: String? = null, // comercio o proveedor (supermercado, clínica…)
+    val reminderDays: List<Int>? = null, // días antes del vencimiento en que se avisa (null = por defecto)
     override val createdAt: String? = null,
 ) : Stored<Expense> {
     override fun stamped(id: String, createdAt: String) = copy(id = id, createdAt = createdAt)
@@ -90,6 +91,7 @@ data class CreditCard(
     val paymentDueDay: Int = 0, // 1-31
     val creditLimit: Double = 0.0,
     val currentBalance: Double = 0.0,
+    val reminderDays: List<Int>? = null, // días antes del vencimiento en que se avisa (null = por defecto)
     override val createdAt: String? = null,
 ) : Stored<CreditCard> {
     override fun stamped(id: String, createdAt: String) = copy(id = id, createdAt = createdAt)
@@ -111,6 +113,7 @@ data class Loan(
     val sourceExpenseId: String? = null, // gasto (compra con tarjeta) que creó el préstamo
     val cardOutstanding: Double? = null, // parte de la compra que sigue cargada en la tarjeta
     val entity: String? = null, // entidad financiera que otorgó el préstamo
+    val reminderDays: List<Int>? = null, // días antes del vencimiento en que se avisa (null = por defecto)
     override val createdAt: String? = null,
 ) : Stored<Loan> {
     override fun stamped(id: String, createdAt: String) = copy(id = id, createdAt = createdAt)
