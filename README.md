@@ -1,13 +1,13 @@
 <p align="center">
-  <img src="docs/screenshots/hero.png" alt="Mi Dinero: gastos, ingresos, tarjetas, préstamos y análisis en una app Android nativa" width="100%">
+  <img src="docs/screenshots/hero.png" alt="Financial Tracker: gastos, ingresos, tarjetas, préstamos y análisis en una app Android nativa" width="100%">
 </p>
 
-# Mi Dinero
+# Financial Tracker
 
-**Mi Dinero** es una app Android para llevar tus finanzas personales sin cuentas ni servidores: registras gastos e
-ingresos, controlas tarjetas de crédito y préstamos, ves en qué se te va el dinero y fijas un **límite de gastos
-mensual** para ahorrar más. Funciona sin conexión (ni siquiera pide acceso a internet) y tus datos se quedan en el
-teléfono, con backup manual en JSON.
+**Financial Tracker** es una app Android para llevar tus finanzas personales sin cuentas ni servidores: registras gastos e
+ingresos, controlas tarjetas de crédito, préstamos y lo que te deben, ves en qué se te va el dinero, fijas un **límite
+de gastos mensual** y **proyectas tu ahorro** de los próximos 1, 3 o 6 meses. Funciona sin conexión (ni siquiera pide
+acceso a internet) y tus datos se quedan en el teléfono, con backup manual en JSON.
 
 Está hecha con Kotlin y Jetpack Compose (ver [Proyecto y stack](#proyecto-y-stack)). Las capturas de este documento
 son de un emulador (Pixel 7a, Android 15) con datos de demostración ficticios.
@@ -27,7 +27,8 @@ son de un emulador (Pixel 7a, Android 15) con datos de demostración ficticios.
 </div>
 
 - **Balance total, ahorro y deuda activa.** El balance suma los saldos iniciales de tus cuentas y los ingresos, y resta los
-  gastos; el ahorro se pinta en rojo cuando es negativo.
+  gastos; el ahorro se pinta en rojo cuando es negativo. **Toca el balance** para ver el saldo de cada cuenta. La deuda
+  activa separa préstamos y tarjetas (incluido el saldo de una tarjeta sin cupo libre).
 - **Límite de gastos mensual.** La tarjeta del mes muestra cuánto del límite llevas usado (barra verde, ámbar al llegar al
   90 % y roja al superarlo) y cuánto te queda o cuánto te pasaste. Si todavía no lo defines, la propia tarjeta te invita a
   hacerlo.
@@ -35,7 +36,11 @@ son de un emulador (Pixel 7a, Android 15) con datos de demostración ficticios.
   punto rojo avisa cuando algo vence en 3 días o menos.
 - **¡Día de Sueldo!** Al llegar tu fecha de cobro la app pregunta si ya se acreditó y lo registra como ingreso en tu cuenta
   (o te lo vuelve a preguntar mañana).
-- Últimas transacciones con el ícono y el color de cada categoría; desliza hacia abajo para actualizar.
+- **Proyección del mes siguiente:** ahorro estimado (o déficit) con sus ingresos y gastos; al tocarla abre la
+  [Proyección](#anticipar-tu-ahorro--proyección).
+- Últimas transacciones con el ícono y el color de cada categoría; desliza hacia abajo para actualizar. Inicio se recarga
+  solo al cambiar los datos y al volver a la app.
+- *Experimental:* **resumen de fin de mes** (ver [Configuración](#ajustarla-a-tu-medida--configuración)).
 
 ### Registrar y encontrar gastos · *Gastos*
 
@@ -53,8 +58,12 @@ son de un emulador (Pixel 7a, Android 15) con datos de demostración ficticios.
 - **Lista agrupada por día** con categoría, cuenta o tarjeta y marcas de *recurrente* o *diferido*; arriba, el total gastado
   y el número de transacciones.
 - **Alta y edición** con monto, categoría (chips con su color e ícono), detalle, método de pago (efectivo, débito o
-  crédito), cuenta o tarjeta, fecha y hora. Admite gastos **recurrentes** (mensual, un día concreto o anual) y compras
-  **diferidas** a varios meses con tarjeta.
+  crédito), cuenta o tarjeta, fecha y hora. Admite gastos **recurrentes** (semanal, quincenal, mensual, un día concreto,
+  bimestral o anual) y compras **diferidas** a varios meses con tarjeta.
+- **Establecimiento** (supermercado, clínica…) que se guarda y se sugiere la próxima vez, ordenado por uso.
+- **Impuesto o recargo propio** del pago: si el cobro trajo un valor extra, se registra junto al gasto.
+- En el detalle: **«Excluir de estimaciones futuras»** para compras puntuales (laptop, emergencia) que no deben inflar
+  la proyección, y en los recurrentes, **cuándo avisarte** (el mismo día, 1 o 3 días antes, una semana antes).
 - **Motor de impuestos.** Si lo activas en Configuración, antes de guardar ves el desglose (comisión, IVA sobre la
   comisión e ISD) y el total que se va a debitar.
 - Los errores aparecen junto a cada campo y la app valida el cupo de la tarjeta y el saldo de la cuenta.
@@ -72,12 +81,16 @@ son de un emulador (Pixel 7a, Android 15) con datos de demostración ficticios.
 </table>
 </div>
 
-- **Sueldo** configurado: monto, día de pago (o último día / último día hábil), recurrencia y cuenta donde se deposita.
+- **Sueldo** configurado: monto de cada pago, día de pago (o último día / último día hábil), recurrencia (mensual;
+  quincenal = el 15 y el último día; semanal = cada viernes) y cuenta donde se deposita. Si es irregular, márcalo como
+  **variable** y la proyección usará tu historial de cobros.
 - **Cuentas bancarias** (ahorro o corriente) con su saldo actual: saldo inicial más ingresos, menos gastos.
 - **Tarjetas de crédito** con el cupo disponible: la barra pasa de verde a ámbar (menos del 30 %) y a rojo (menos del 10 %),
   y la tarjeta se resalta cuando casi no queda cupo.
 - **Fondos de inversión** con depósito mensual, meses restantes y progreso; el depósito mensual se registra como gasto.
-- **Ingresos extra** con su detalle y la cuenta de destino.
+- **Ingresos extra** con su detalle y la cuenta de destino. Pueden ser **recurrentes** (semanal, quincenal, mensual,
+  bimestral o anual) y de **monto variable** (freelance, comisiones), o marcarse como **extraordinarios** (bono único) para
+  dejarlos fuera de la proyección.
 
 ### Cuotas y compras a crédito · *Préstamos*
 
@@ -92,10 +105,17 @@ son de un emulador (Pixel 7a, Android 15) con datos de demostración ficticios.
 
 - Las compras con tarjeta se **agrupan por tarjeta**: cuánto toca pagar en la próxima fecha, la deuda activa, el cupo
   disponible y el estado (*Al día*, *Próximo a vencer* o *Vencido*).
-- Cada préstamo muestra las cuotas pagadas, el monto restante, el total con interés y el próximo pago.
+- Cada préstamo muestra la **entidad financiera**, las cuotas pagadas, el monto restante, el total con interés y el
+  próximo pago.
+- En cada tarjeta, las **cuotas mensuales**: cuánto pagas por mes sumando todas las compras diferidas y hasta cuándo, para
+  planificar el flujo de caja.
+- **Recordatorios a tu medida** en cada préstamo y tarjeta: el mismo día, 1 día, 3 días o 1 semana antes (varios o ninguno).
 - **Registrar el pago de una cuota:** eliges la cuenta de origen y la app genera el gasto de la cuota (más las retenciones de
   impuestos, si están activas) y descuenta el saldo de la tarjeta.
 - Una compra **diferida** con tarjeta crea sola su plan de cuotas.
+- **Por cobrar:** el dinero que te deben. Registra un préstamo que hiciste (en cuotas mensuales pactadas) o una **cuenta
+  dividida** (pagaste 120 entre 3 → te deben 80). Cada cobro entra como ingreso en la cuenta que elijas o en efectivo, la
+  fecha pactada pasa al mes siguiente y el registro se cierra al cobrar todo.
 
 ### Entender tus gastos · *Análisis*
 
@@ -109,11 +129,36 @@ son de un emulador (Pixel 7a, Android 15) con datos de demostración ficticios.
 </table>
 </div>
 
-- Tarjetas **Gastado**, **Ahorrado** y **Promedio/día**, cada una con un ⓘ que explica cómo se calcula.
+- Tarjetas **Gastado**, **Ahorrado**, **Promedio diario** y **Tasa de ahorro**, cada una con un ⓘ que explica cómo se calcula.
 - Vista **diaria** (30 días), **semanal** (12 semanas) o **mensual** (12 meses).
-- Gráficos de gastos en el tiempo (línea), por categoría y por método de pago (pastel) y por cuenta (barras).
+- **Límite de gastos mensual** (cuánto te queda o cuánto te pasaste), **Ingresos vs gastos** en el tiempo, **Dónde
+  gastas** (dona por categoría), método de pago, gastos por cuenta, **¿Qué día gastas más?** y los establecimientos donde
+  más gastas.
 - **Comparativa mensual:** eliges dos meses y, si quieres, filtras por categoría, método de pago o fuente de ingresos; la
   app te dice si ahorraste o gastaste más.
+
+### Anticipar tu ahorro · *Proyección*
+
+Se abre desde la tarjeta de Inicio. Convierte tu historial en una previsión de **1, 3 o 6 meses**, calculada en el
+teléfono sin enviar nada a ningún servidor.
+
+- **Por mes:** ingresos estimados, gastos fijos, gastos variables estimados, **ahorro neto** y **% de ahorro**, con las
+  categorías de mayor peso. Si un mes sale en **déficit**, se marca en alerta con el monto que falta y las 2 categorías
+  que más pesan.
+- **Tres tipos de movimiento:**
+  - *Fijos:* gastos e ingresos recurrentes, sueldo, cuotas de préstamos y tarjetas y depósitos de inversión, en el mes
+    exacto en que caen (un gasto semanal cuenta 5 veces en los meses con 5 semanas; un cobro el día 31 cae el último
+    día del mes).
+  - *Variables:* el resto de gastos, estimados por categoría con tus últimos 3 meses cerrados.
+  - *Extraordinarios:* lo que marcaste para excluir; no cuenta.
+- **Mes en curso** sin duplicar: lo gastado hasta hoy + los fijos que faltan + la parte de los variables que corresponde
+  a los días restantes.
+- **Nivel de confianza:** *Baja* (menos de 1 mes de historial: sólo lo fijo declarado, con aviso), *Media* (1–2 meses:
+  promedio simple) o *Alta* (3 meses o más: ponderado 50/30/20 sin meses atípicos).
+- **Gastos anuales** (seguros, matrículas): en su mes de cobro o prorrateados entre 12.
+- **Estimado vs real:** al empezar cada mes se guarda lo estimado; al cerrarlo ves la desviación del ahorro (monto y %) y el
+  error medio del gasto estimado.
+- Sin ingreso declarado no se calcula el % de ahorro y la pantalla te lleva a configurarlo.
 
 ### Ajustarla a tu medida · *Configuración*
 
@@ -133,12 +178,15 @@ son de un emulador (Pixel 7a, Android 15) con datos de demostración ficticios.
 - **Límite de gastos mensual:** el tope que no quieres superar; te avisa al llegar al 90 % y cuando lo superas.
 - **Motor de impuestos:** comisión, IVA e ISD configurables y dónde aplicarlos (préstamos, tarjetas, inversiones o
   categorías de gasto concretas).
-- **Colores de categorías** personalizables.
+- **Categorías propias** con nombre, color e ícono, y colores personalizables en las de serie.
 - **Reportes** en PDF con gráficos o en CSV, por tipo de datos (ingresos, gastos o todo) y por período, listos para
   compartir.
 - **Backup** en JSON (exportar e importar) y borrado total de los datos con confirmación.
+- **Experimental:** funciones en prueba que se activan a mano. Hoy, el **resumen de fin de mes**: al cerrar cada mes
+  muestra ingresos y gastos totales, las 3 categorías donde más gastaste, tus principales ingresos y lo pagado en
+  préstamos y tarjetas, y lo **guarda como imagen** en la galería (Imágenes › Financial Tracker, Android 10+).
 
-### Widget y avisos
+### Widgets y avisos
 
 <div align="center">
 <table>
@@ -148,9 +196,20 @@ son de un emulador (Pixel 7a, Android 15) con datos de demostración ficticios.
 </table>
 </div>
 
-- **Widget** con el balance total, los ingresos y gastos del mes y el próximo pago, sin abrir la app.
-- **Notificaciones locales:** recordatorios de pago (a las 09:00 del día anterior o del mismo día) y una alerta cuando el
-  gasto del mes llega al 90 % de tu límite o lo supera.
+Cinco widgets, cada uno con transparencia del fondo configurable (mantener pulsado › Configurar):
+
+- **Resumen financiero** (4×2, se reduce a 3×2): balance total, ingresos y gastos del mes y próximo pago. Estirado en alto
+  añade las categorías con más gasto, los últimos 7 días frente a los 7 anteriores y una gráfica diaria.
+- **Accesos rápidos** (2×1): botones *Gasto* e *Ingreso* que abren el formulario directamente.
+- **Próximos pagos** (3×2): el pago más cercano en grande y el siguiente debajo.
+- **Métrica** (2×2): una cifra a elegir: límite de gastos, gasto de la semana, ahorro del mes, balance, deuda activa o
+  próximo pago.
+- **Mapa de gastos** (3×2): los últimos 30 días como el recuadro de commits de GitHub (más intenso = más gasto), con el día
+  de más y de menos gasto y los días sin gastar.
+
+**Notificaciones locales:** recordatorios de pago a las 09:00 (por defecto el día anterior o el mismo día; en cada pago
+puedes elegir varios avisos o ninguno), y al tocar uno se abre el detalle de ese pago. Además, una alerta cuando el gasto
+del mes llega al 90 % de tu límite o lo supera.
 
 ### Tema claro
 
@@ -183,13 +242,15 @@ Todo lo que hace la app React Native, con los mismos textos en español, validac
 
 | Área | Contenido |
 |---|---|
-| Navegación | 5 pestañas (Inicio, Gastos, Ingresos, Préstamos, Análisis) + Configuración apilada, tema claro/oscuro, splash animado, toasts, hojas inferiores arrastrables, pull-to-refresh, recarga al enfocar |
-| Gastos | alta/edición/borrado, filtros (fechas, categorías, método), recurrentes (mensual / día / anual), diferidos, motor de impuestos, validaciones de cupo/saldo/balance, compras con tarjeta ↔ préstamo ↔ saldo de tarjeta |
-| Ingresos | sueldo (con aviso «Día de sueldo»), cuentas, tarjetas de crédito, fondos de inversión (depósito mensual → gasto), ingresos extra |
-| Préstamos | cuotas, pago de cuota (genera gasto y baja el saldo de la tarjeta), tarjetas agrupadas por ciclo de corte |
-| Análisis | línea / pastel / barras, comparativa mensual con filtros |
-| Configuración | tema, nombre, moneda (18 + detección por región), límite de gastos mensual, impuestos, colores de categorías, reportes PDF/CSV, backup JSON (exportar/importar), borrar todo |
-| Plataforma | notificaciones locales (recordatorios de pago 09:00 + alerta de presupuesto 90 %/100 %), widget «Resumen financiero» 4×2 |
+| Navegación | 5 pestañas (Inicio, Gastos, Ingresos, Préstamos, Análisis) + Configuración y Proyección apiladas, tema claro/oscuro, splash animado, toasts, hojas inferiores arrastrables, pull-to-refresh, recarga al enfocar y al volver a la app |
+| Inicio | balance (toca para ver cuentas), ahorro, deuda activa (préstamos + tarjetas), límite mensual, próximos pagos, «Día de sueldo», tarjeta de proyección, resumen de fin de mes (experimental) |
+| Gastos | alta/edición/borrado, filtros (fechas, categorías, método), recurrentes (semanal / quincenal / mensual / día / bimestral / anual), diferidos, establecimiento con sugerencias, recargo propio, motor de impuestos, extraordinarios, avisos por recurrente, validaciones de cupo/saldo/balance, compras con tarjeta ↔ préstamo ↔ saldo de tarjeta |
+| Ingresos | sueldo (mensual / quincenal / semanal, fijo o variable, aviso «Día de sueldo»), cuentas, tarjetas de crédito, fondos de inversión (depósito mensual → gasto), ingresos extra (recurrentes, variables o extraordinarios) |
+| Préstamos | entidad financiera, cuotas, pago de cuota (genera gasto y baja el saldo de la tarjeta), tarjetas agrupadas por ciclo de corte con plan de cuotas mensuales, avisos por pago, **por cobrar** (cuotas o cuenta dividida) |
+| Análisis | KPIs, límite mensual, ingresos vs gastos, dona por categoría, método de pago, cuentas, día de la semana, establecimientos, comparativa mensual con filtros |
+| Proyección | 1 / 3 / 6 meses, fijos + variables + extraordinarios, confianza baja/media/alta, mes en curso sin duplicar, déficit con categorías, anuales prorrateables, estimado vs real (snapshot mensual + MAPE) |
+| Configuración | tema, nombre, moneda (18 + detección por región), límite de gastos mensual, impuestos, categorías propias (nombre, color, ícono), reportes PDF/CSV, backup JSON (exportar/importar), borrar todo, funciones experimentales |
+| Plataforma | notificaciones locales (recordatorios de pago configurables que abren el pago + alerta de presupuesto 90 %/100 %), 5 widgets (resumen, accesos rápidos, próximos pagos, métrica, mapa de gastos) con transparencia configurable |
 
 ## Abrir y compilar
 
@@ -218,7 +279,7 @@ falla al escribir en `build/`. Define `ANDROID_KOTLIN_BUILD_ROOT` con una carpet
 En otros sistemas no hace falta.
 
 El build *debug* usa el sufijo `.debug` (`com.mixagames666.trackerrntemp.debug`) y la etiqueta
-«tracker-rn-temp (Kotlin)», así convive con la app React Native instalada.
+«Financial Tracker (Kotlin)», así convive con la app React Native instalada.
 
 ## Mapa React Native → Kotlin
 
@@ -239,6 +300,7 @@ Raíz del código: `app/src/main/java/com/mixagames666/trackerrntemp/`.
 | `components/*` | `ui/components/*` (`BottomSheet`, `Button`, `Card`, `Chip`, `ProgressBar`, `AppTextField`, `DatePickerSheet`, `CurrencyPicker`, `WelcomeSheet`, `ActionFeedback`) + `Ionicon`, `AlertHost` (≙ `Alert.alert`), `AutoSizeText` (≙ `adjustsFontSizeToFit`) |
 | `navigation/*` | `ui/navigation/AppNavigation` |
 | `screens/*Screen.tsx` | `ui/screens/<x>/<X>Screen` + `<X>ViewModel`; gráficos en `ui/charts` |
+| *(sin equivalente: sólo en la versión nativa)* | `domain/Projection` + `domain/Recurrence` (proyección), `domain/Receivables` + `ui/screens/loans/ReceivablesSection` (por cobrar), `domain/MonthlyRecap` + `ui/components/MonthlyRecapSheet` (resumen de fin de mes), `ui/components/ReminderPicker`, `ui/screens/projection/*`, widgets `QuickActions`, `UpcomingPayment`, `Metric` y `Heatmap` |
 
 ## Datos
 
@@ -248,6 +310,12 @@ Raíz del código: `app/src/main/java/com/mixagames666/trackerrntemp/`.
   colección tiene su propio candado.
 - **El backup JSON es idéntico** al de la app React Native (`_exportDate` + una clave por colección): un backup
   exportado en una versión se importa en la otra.
+- **Colecciones propias de la versión nativa** (`receivables`, `projectionSnapshots`): el backup las incluye sólo si
+  tienen datos, así sigue siendo igual al original para quien no las usa. Los campos nuevos de los registros
+  (`isExtraordinary`, `reminderDays`, `establishment`, `isVariable`…) son opcionales: los datos viejos cargan igual.
+- Los ajustes de cada widget (transparencia, métrica) van en `SharedPreferences`; los recordatorios programados, en
+  WorkManager; las imágenes del resumen mensual, en la galería (MediaStore). Saldos, totales y proyecciones no se
+  guardan: se recalculan cada vez.
 - **Migración desde la app React Native.** Si esta versión se instala *sobre* la de React Native (mismo paquete y
   misma firma), `LegacyAsyncStorageImporter` copia una sola vez las colecciones de `databases/RKStorage`
   (la base SQLite de AsyncStorage) al primer arranque, antes de leer o escribir nada. Nunca pisa datos ya
@@ -277,44 +345,6 @@ desborde de fechas) también se compara contra Node en el escenario `js-and-form
 almacén JSON y de los serializadores tolerantes (tipos distintos, archivo corrupto, altas concurrentes, registros
 ilegibles que se conservan al guardar) y del importador de AsyncStorage.
 
-## Decisiones y diferencias deliberadas
-
-| Tema | Decisión |
-|---|---|
-| UI | Jetpack Compose + Material 3 con los tokens de `colors.ts` como tema propio (sin colores dinámicos). Tema oscuro por defecto, como el original. Dos ajustes mínimos por accesibilidad: `primary` oscurecido ~3 % (`#6366F1` → `#6063EA`, el texto blanco pasa de 4,47:1 a 4,70:1) y `onSurfaceVariant` aclarado en oscuro (`#94A3B8` → `#A3B3C7`, 4,1:1 → 4,85:1 sobre las superficies más claras). |
-| Iconos | `Ionicons.ttf` y el glifo `piggy-bank` de MaterialCommunityIcons embebidos: los nombres guardados en las categorías (`restaurant`, `car`…) siguen funcionando. |
-| Gráficos | Canvas propios que replican `react-native-chart-kit` (línea bezier con eje Y fijo, pastel con leyenda, barras). |
-| PDF | `android.graphics.pdf.PdfDocument` dibuja el mismo contenido que el HTML de `reportGenerator.ts` (el modelo de datos del PDF se compara con el HTML original en las pruebas). |
-| Notificaciones | Canal «Recordatorios y alertas» + WorkManager (un trabajo único por recordatorio, 09:00 del día anterior o del mismo día, máx. 50 en 60 días) + permiso `POST_NOTIFICATIONS` en Android 13+. |
-| Widget | Jetpack Glance, mismo tamaño (4×2), textos y paleta clara/oscura; refresco cada 30 min y tras cada cambio de datos. |
-| Formatos | `formatCurrency`/`formatDate*` usan `android.icu` (la misma base ICU que el `Intl` de Hermes), con 2 decimales y `es-EC` fijo para fechas. |
-| Nombre | El launcher se llama `tracker-rn-temp` (`strings.xml → app_name`); el nombre que se ve dentro de la app («Mi Dinero») es un ajuste del usuario. |
-| Versión | `versionCode = 1`, `versionName = "1.0.0"`: EAS gestionaba el código remotamente, súbelo por encima del último publicado antes de actualizar una instalación existente. |
-
-## Usabilidad (heurísticas de Nielsen)
-
-Convenciones que conviene mantener al tocar la interfaz:
-
-| Heurística | Cómo se aplica |
-|---|---|
-| 1 · Visibilidad del estado | Toast al guardar (`ToastManager`), barra de *filtros activos* en Gastos y, en el Dashboard, porcentaje usado / restante / excedido del límite mensual. |
-| 2 · Lenguaje del usuario | El objetivo es ahorrar: «Límite de gastos mensual» (el dato guardado sigue llamándose `monthlyGoal`). Los porcentajes usan el separador de la moneda activa (`formatPercentLocalized`). |
-| 3 · Control y libertad | «Quitar límite», «Quitar filtros»; las hojas se cierran con el fondo, el gesto o Atrás. |
-| 4 · Consistencia | Un solo nombre para el límite en Dashboard, Configuración y notificaciones; mismo ritmo vertical (16 dp) en todos los formularios (`FormColumn`). |
-| 5 · Prevención de errores | Acciones destructivas en rojo en los avisos, campos numéricos saneados y unidad (moneda) dentro del campo (`prefix`). |
-| 6 · Reconocer en vez de recordar | `supportingText` y `help` (ⓘ) en los campos; la tarjeta del Dashboard invita a fijar el límite si todavía no existe. |
-| 7 · Eficiencia | Estados vacíos con la acción siguiente; al editar un campo con foco automático el texto queda seleccionado. |
-| 8 · Diseño minimalista | `FormColumn` evita los espacios dobles entre campos (antes ~32 dp). |
-| 9 · Errores claros | Error junto al campo (`FieldError`: ícono + texto); el formulario de gastos vuelve arriba para mostrarlos. |
-| Accesibilidad | Objetivos táctiles de 48 dp, descripción en los botones «+», estado «seleccionado» en los chips; los íconos decorativos se ocultan al lector de pantalla (`Ionicon`) y la barra de progreso expone su valor. |
-| Contraste (WCAG) | Todo texto ≥ 4,5:1 en los dos temas: `primaryText` / `successText` / `warningText` / `errorText` se calculan desde el color base con `readableOn` (mismo tono, ajustado a la superficie más exigente); los tonos base quedan para rellenos, barras e íconos. `ThemeContrastTest` lo comprueba sobre cada superficie. |
-| Superficies y jerarquía | Tarjetas con borde de 1 dp (`cardBorder`: en oscuro la sombra no se ve), tarjetas destacadas con degradado (`primaryDeep` → `primaryDark`) y círculos translúcidos, estado activo de la barra de pestañas con píldora (no sólo color). |
-| Cifras y movimiento | Montos con cifras tabulares (`MoneyStyle`: los dígitos de una lista quedan alineados); barras de progreso animadas en la fase de dibujo (700 ms; con las animaciones del sistema desactivadas saltan al valor final). |
-| Estados vacíos | Un único `EmptyState` (ícono tintado, título, explicación y acción) en Inicio, Gastos, Ingresos y Préstamos. |
-
-**Hojas inferiores.** `BottomSheet` ancla su ventana arriba y la extiende a toda la pantalla; la hoja llega al borde inferior y
-reserva el espacio del teclado *dentro* de sí misma. Así no queda ningún hueco bajo la hoja aunque el IME reserve espacio sin
-dibujar nada (teclado físico en el emulador, donde sólo ocupa la altura de la barra de navegación).
 
 ## Quirks del original que se conservan
 
@@ -343,19 +373,3 @@ misma clave (EAS la guarda: `eas credentials` permite descargarla):
 2. Sube `versionCode` por encima del último publicado.
 3. `isMinifyEnabled` está en `false`; si lo activas, `app/proguard-rules.pro` ya conserva lo necesario y
    `kotlinx.serialization`, WorkManager y Glance publican sus propias reglas.
-
-## Verificado y pendiente
-
-Verificado en esta rama: compilación *debug* y *release* sin errores, 29 pruebas JVM en verde (18 escenarios
-dorados + 11 de almacén e importador), `lintDebug` sin errores, y recorrido en un emulador Pixel 7a con Android 15 de: Inicio
-(incl. aviso de sueldo), Gastos (alta, detalle, borrado), Ingresos, Préstamos (grupos de tarjeta, pago de cuota con
-impuestos), Análisis, Configuración (tema, reportes PDF y CSV con el selector de compartir, exportar/importar
-backup, borrar todo), notificaciones (canal, permiso, recordatorios programados, alerta de presupuesto), widget en el
-launcher (render y toque que abre la app) y la migración desde una base `RKStorage` simulada.
-
-No se pudo comprobar aquí:
-
-- La apariencia pixel a pixel frente a la app React Native en un dispositivo real (no hay una compilación RN instalable en este entorno).
-- La actualización sobre un APK firmado por EAS (requiere el *keystore*); la migración de datos se probó con una base SQLite del mismo esquema que AsyncStorage.
-- Android 7–12 (sólo se probó API 35): en ellos no hay permiso de notificaciones en tiempo de ejecución y el widget usa el diseño por defecto de Glance.
-- Pruebas instrumentadas de UI (no hay).
