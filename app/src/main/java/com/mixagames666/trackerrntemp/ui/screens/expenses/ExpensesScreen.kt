@@ -728,7 +728,7 @@ private fun ExpenseFormContent(
             val typed = form.establishment.trim()
             val matches = ui.establishments.filter { it.contains(typed, ignoreCase = true) && !it.equals(typed, ignoreCase = true) }.take(8)
             if (matches.isNotEmpty()) {
-                Spacer(Modifier.height(8.dp))
+                Spacer(Modifier.height(12.dp))
                 ChipScrollRow {
                     matches.forEach { Chip(label = it, active = false, onClick = { form.establishment = it }) }
                 }

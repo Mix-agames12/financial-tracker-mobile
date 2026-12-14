@@ -26,11 +26,12 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -104,8 +105,9 @@ fun DashboardScreen(container: AppContainer, onOpenSettings: () -> Unit) {
     var isPaymentsOpen by remember { mutableStateOf(false) }
     var isAccountsOpen by remember { mutableStateOf(false) }
 
-    // useFocusEffect: se recarga cada vez que la pestaña entra en pantalla
-    LaunchedEffect(Unit) { vm.load() }
+    // useFocusEffect: se recarga cada vez que la pestaña entra en pantalla y al volver la app del segundo plano
+    // (p. ej. llegó el día de cobro con la app abierta desde ayer: aviso de sueldo y balance al día).
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { vm.load() }
 
     val data = ui.data
     val now = Time.now()
